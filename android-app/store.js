@@ -31,9 +31,9 @@ window.MCS=(function(){
   product:{out:function(o){var r=pick(o,['id','sec','p','t','b','sz','un','r','at','x']);if(picOf.has(o))r.pic=picOf.get(o);return r},back:function(d){var o=pick(d,['id','sec','p','t','b','sz','un','r','at','x']);o.t=o.t||'Untitled';o.x=o.x||{};if(d.pic){picOf.set(o,d.pic);o.s='/pic/'+d.pic}return o}},
   /* a find: its cover is pic, the cover's small copy q, more pictures ph. all by their names on the phone */
    place:{out:function(o){var r=pick(o,PLACE),n=function(u){var m=/^\/pic\/([\w-]+)$/.exec(String(u||''));return m?m[1]:''},P;if(picOf.has(o)){r.pic=picOf.get(o);if(n(o.q))r.q=n(o.q)}P=(o.ph||[]).map(n).filter(Boolean);if(P.length)r.ph=P;return r},back:function(d){var o=pick(d,PLACE);o.sec=o.sec||'visit';if(d.pic){picOf.set(o,d.pic);o.s='/pic/'+d.pic;if(d.q)o.q='/pic/'+d.q}if(d.ph&&d.ph.length)o.ph=d.ph.map(function(i){return'/pic/'+i});return o}},
-   collect:{out:function(o){var r=pick(o,['t','at','n','gr']);if(picOf.has(o))r.pic=picOf.get(o);return r},back:function(d){var o=pick(d,['t','at','n','gr']);o.t=o.t||'Untitled';if(d.pic){picOf.set(o,d.pic);o.s='/pic/'+d.pic}else o.s='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22300%22/%3E';return o}},
-  want:{out:function(o){var r=pick(o,['t','got','wide','at','u']);if(picOf.has(o))r.pic=picOf.get(o);else if(seedOf.has(o))r.seed=seedOf.get(o);return r},
-   back:function(d,by){var o=pick(d,['t','got','wide','at','u']),s=d.seed&&by[d.seed];o.got=o.got||0;if(d.pic){picOf.set(o,d.pic);o.s='/pic/'+d.pic}else{if(d.seed)seedOf.set(o,d.seed);/* the name stays even when this version has no such picture, so nothing is lost for good */if(s){seedWas.set(o,[d.seed,s.s]);o.s=s.s;o.cut=s.cut}else o.s='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22400%22/%3E'}return o}}};
+   collect:{out:function(o){var r=pick(o,['t','at','n','gr','raw']);if(picOf.has(o))r.pic=picOf.get(o);return r},back:function(d){var o=pick(d,['t','at','n','gr','raw']);o.t=o.t||'Untitled';if(d.pic){picOf.set(o,d.pic);o.s='/pic/'+d.pic}else o.s='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22300%22/%3E';return o}},
+  want:{out:function(o){var r=pick(o,['t','got','wide','at','u','raw']);if(picOf.has(o))r.pic=picOf.get(o);else if(seedOf.has(o))r.seed=seedOf.get(o);return r},
+   back:function(d,by){var o=pick(d,['t','got','wide','at','u','raw']),s=d.seed&&by[d.seed];o.got=o.got||0;if(d.pic){picOf.set(o,d.pic);o.s='/pic/'+d.pic}else{if(d.seed)seedOf.set(o,d.seed);/* the name stays even when this version has no such picture, so nothing is lost for good */if(s){seedWas.set(o,[d.seed,s.s]);o.s=s.s;o.cut=s.cut}else o.s='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22400%22/%3E'}return o}}};
  function name(kind,o){return kind+':'+(o.t||o.n||o.name||o[0]||'')}
  function back(kind,r,by){var o=KIND[kind].back(r.d,by);ids.set(o,r.i);if(kind==='note'&&r.c&&!o.at)o.at=r.c;/* notes from before dates were kept: the day the phone last wrote them */return o}
  /* how a note was before. these never come with the page, only when asked for */
@@ -119,10 +119,14 @@ window.MCS=(function(){
    if(!old&&hooks.lost)try{out=hooks.lost(o)===true}catch(e){}
    hooks.say(out?'That photo could not be saved, so it was not added. Add it again':'That photo could not be saved. Add it again');soon(10)})}
 
+ /* a photo without its background, made on the phone. from: a canvas. cb(picture, why). an answer that never comes is a no */
+ var cuts={},cutN=0;function canCut(){try{return !broken&&!!(app.canCut&&app.canCut())}catch(e){return false}}
+ function cutOut(from,cb){var n=++cutN;cuts[n]=cb;setTimeout(function(){cutDone(n,'','wait')},45000);try{var u=from.toDataURL('image/jpeg',.95);/* far quicker to write than webp */app.cutOut(n,u.slice(u.indexOf(',')+1))}catch(e){cutDone(n,'','fail')}}
+ function cutDone(n,u,why){var cb=cuts[n];if(!cb)return;delete cuts[n];cb(u,why)}
  /* small facts that belong with the saved things and their backup, such as the highest collectible number ever given */
  function mark(k,v){var p='#'+k+'=',was='';seeds.forEach(function(s){if(s.indexOf(p)===0)was=s.slice(p.length)});if(v===undefined)return was;if(String(v)===was)return;seeds.delete(p+was);seeds.add(p+v)}
 
- return{file:file,addPic:addPic,old:old,olds:function(n,L){var g=oldWait[n];delete oldWait[n];if(g)g(L)},mark:mark,picId:function(o){return picOf.get(o)||''},picNow:function(o){return picBusy.has(o)?'':picOf.get(o)||''},/* the picture it has now, not the one before it while a new one is still on its way */load:load,one:one,touched:touched,same:function(a,b){if(ids.has(a))ids.set(b,ids.get(a))},watch:watch,done:done,sync:sync,flush:flush,picture:picture,
+ return{canCut:canCut,cutOut:cutOut,cutDone:cutDone,file:file,addPic:addPic,old:old,olds:function(n,L){var g=oldWait[n];delete oldWait[n];if(g)g(L)},mark:mark,picId:function(o){return picOf.get(o)||''},picNow:function(o){return picBusy.has(o)?'':picOf.get(o)||''},/* the picture it has now, not the one before it while a new one is still on its way */load:load,one:one,touched:touched,same:function(a,b){if(ids.has(a))ids.set(b,ids.get(a))},watch:watch,done:done,sync:sync,flush:flush,picture:picture,
   /* the page took these out on purpose, however many they are (a paper and its pages, notes removed for good) */
   removed:function(L){(Array.isArray(L)?L:[L]).forEach(function(o){var i=o&&typeof o==='object'?ids.get(o):'';if(i)meant.add(i)})},noPicture:function(o){picOf.delete(o);picBusy.delete(o);soon(10)},picDone:picDone,copies:S.copies,broken:broken,
   say:function(t){if(hooks.say)hooks.say(t)},picked:function(){hooks.picked()},
@@ -153,5 +157,5 @@ window.MCS=(function(){
   /* the daily copy. the phone does it by itself; the page only switches it and tells how it went */
   daily:function(){try{return JSON.parse(app.dailyState()||'null')}catch(e){return null}},dailyIs:function(s){if(hooks.daily)hooks.daily(s)},dailyOn:function(p){flush();app.dailyOn(p)},dailyPick:function(){app.dailyPick()},dailyUnpick:function(){app.dailyUnpick()},dailyNow:function(any){flush();app.dailyNow(!!any)},dailyOff:function(){app.dailyOff()},
   /* new versions of the app. the phone looks and downloads; the page only tells and asks */
-  upd:function(){try{return app.updState?JSON.parse(app.updState()||'null'):null}catch(e){return null}},updIs:function(s){if(hooks.upd)hooks.upd(s)},updLook:function(){app.updLook()},updGet:function(){keepOwn();flush();app.updGet()},updTell:function(on){app.updTell(!!on)},
+  upd:function(){try{return app.updState?JSON.parse(app.updState()||'null'):null}catch(e){return null}},updIs:function(s){if(hooks.upd)hooks.upd(s)},updLook:function(){app.updLook()},updGet:function(){keepOwn();flush();app.updGet()},updTell:function(on){app.updTell(!!on)},updSeen:function(){app.updSeen()},
   backup:function(p){flush();app.backup(p)},pick:function(){app.pickBackup()},restore:function(p){flush();app.restore(p)},restoreCopy:function(f){flush();ready=false;app.restoreCopy(f)},goOn:function(){ready=true;soon(10)}}})();

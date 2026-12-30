@@ -311,6 +311,7 @@ final class Store {
     Set<String> s = new HashSet<>();
     for (Row r : rows) {
       JSONObject o = new JSONObject(r.data); String p = o.optString("pic"); if (!p.isEmpty()) s.add(p);
+      if (r.kind.equals("want") || r.kind.equals("collect")) { p = o.optString("raw"); if (!p.isEmpty()) s.add(p); } // the photo as it was, before its background was taken away
       if (r.kind.equals("docpage")) { p = o.optString("or"); if (!p.isEmpty()) s.add(p); } // the file the page was made from (MC-065)
       if (r.kind.equals("place")) { p = o.optString("q"); if (!p.isEmpty()) s.add(p); JSONArray h = o.optJSONArray("ph"); for (int n = 0; h != null && n < h.length(); n++) if (!h.optString(n).isEmpty()) s.add(h.optString(n)); } // a find's small copy and its other pictures
       if (!r.kind.equals("note") && !r.kind.equals("notever")) continue;

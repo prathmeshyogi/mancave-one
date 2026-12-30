@@ -15,6 +15,7 @@ After that the app finds new versions by itself: Settings, App. It never install
 
 - At most once a day it reads one small file here to see whether there is a newer version. Nothing about you is sent; GitHub sees an internet address, as any website does.
 - When you add or share a link, it asks that site for its title and picture. Spotify covers come from Spotify.
+- Removing a photo's background happens on the phone, with Google's ML Kit; the app sends the photo nowhere. Google Play services may download that tool once, and works under Google's own terms. The part of ML Kit that would send usage statistics from this app is left out.
 
 **All content in this repository is made up.** It holds no personal data, no backups and no signing key.
 
@@ -48,6 +49,8 @@ Then open http://localhost:8765
 
 `build-apk.ps1 -Test` builds a separate test app with its own data.
 
+Removing backgrounds needs Google's ML Kit subject segmentation and the libraries it depends on, unpacked in `android-tools\cutout`. They are not in this repository. Without them the app is built without that button.
+
 ## Checks
 
 ```powershell
@@ -56,4 +59,4 @@ Then open http://localhost:8765
 
 ## Made by others
 
-GSAP, ScrollTrigger and Lenis, and the fonts Michroma, Outfit, Anybody and Roboto, belong to their makers and keep their own licences: see `lib\font-licences.txt` and `lib\library-licences.txt`.
+GSAP, ScrollTrigger and Lenis, and the fonts Michroma, Outfit, Anybody and Roboto, belong to their makers and keep their own licences: see `lib\font-licences.txt` and `lib\library-licences.txt`. The finished app also holds Google's ML Kit and Google Play services libraries, under Google's terms, and AndroidX and Firebase parts, under the Apache License 2.0.

@@ -26,6 +26,7 @@ if ($true) { foreach ($n in 'wear', 'people', 'notes') { $x = @([regex]::Matches
 $csp = "default-src 'none'; script-src 'self' $($ok -join ' '); style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https://*.scdn.co https://*.spotifycdn.com; connect-src blob: https://open.spotify.com; base-uri 'none'; form-action 'none'"
 $page = $page.Replace('<!--RULES-->', "<meta http-equiv=`"Content-Security-Policy`" content=`"$csp`">`n")
 [IO.File]::WriteAllText("$o\assets\index.html", $page, $utf)
+Copy-Item "$here\news.txt" "$o\assets\news.txt"
 
 $manifest = "$m\AndroidManifest.xml"; $extra = @(); $from = @("$m\java", "$o\gen")
 if ($Test) {
@@ -33,16 +34,31 @@ if ($Test) {
   [IO.File]::WriteAllText($manifest, (Read-Text "$m\AndroidManifest.xml").Replace('android:label="Mancave One"', 'android:label="Mancave test"').Replace('android:authorities="com.mancave.one.out"', 'android:authorities="com.mancave.one.test.out"').Replace('</application>', '<provider android:name=".TestDoc" android:authorities="com.mancave.one.test.doc" android:exported="false"/></application>').Replace('</manifest>', '<instrumentation android:name="com.mancave.one.SelfTest" android:targetPackage="com.mancave.one"/></manifest>'), $utf)
   $extra = @('--debug-mode', '--rename-manifest-package', 'com.mancave.one.test', '--rename-instrumentation-target-package', 'com.mancave.one.test')
 }
+# Google's cut-out tool, when its parts are in android-tools\cutout. Without them the app is built without Remove background. Its sender of usage statistics is left out
+$lib = "$t\cutout"; $cut = (Test-Path $lib) -and (Test-Path "$here\app\src\cutout\java"); $jars = @()
+if (-not $cut) { 'note: built without the cut-out tool' }
+if ($cut) {
+  if ($manifest -eq "$m\AndroidManifest.xml") { $manifest = "$o\AndroidManifest.xml"; Copy-Item "$m\AndroidManifest.xml" $manifest }
+  [IO.File]::WriteAllText($manifest, (Read-Text $manifest).Replace('</application>', (Read-Text "$here\app\src\cutout\manifest-part.xml") + '</application>'), $utf)
+  $from += "$here\app\src\cutout\java"; $jars = @(Get-ChildItem $lib -Recurse -Filter *.jar | ForEach-Object { $_.FullName })
+  foreach ($n in 'gms-play-services-basement-18.1.0', 'gms-play-services-base-18.1.0') { & "$bt\aapt2.exe" compile --dir "$lib\$n\x\res" -o "$o\$n.zip"; Test-Step 'tool resources'; $extra += @('-R', "$o\$n.zip") }
+  $extra += @('--auto-add-overlay', '--extra-packages', 'com.google.android.gms.common:com.google.android.gms.base', '--proguard', "$o\rules.txt")
+}
 & "$bt\aapt2.exe" compile --dir "$m\res" -o "$o\res.zip"; Test-Step 'resources'
 $code = [int]((Get-Date) - [datetime]'2026-01-01').TotalMinutes
 $link = @('link', '-o', "$o\base.apk", '-I', $jar, '--manifest', $manifest, '--java', "$o\gen", '-A', "$o\assets", '--min-sdk-version', '31', '--target-sdk-version', '36', '--version-code', $code, '--version-name', $Name) + $extra
 & "$bt\aapt2.exe" @link "$o\res.zip"; Test-Step 'link'
 $src = Get-ChildItem $from -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-& "$jdk\bin\javac.exe" -encoding UTF-8 -source 17 -target 17 -nowarn -Xlint:-options -classpath $jar -d "$o\classes" @src; Test-Step 'java'
+& "$jdk\bin\javac.exe" -encoding UTF-8 -source 17 -target 17 -nowarn -Xlint:-options -classpath (@($jar) + $jars -join ';') -d "$o\classes" @src; Test-Step 'java'
 # class names hold a dollar sign, so they go through a list file
 $cls = Get-ChildItem "$o\classes" -Recurse -Filter *.class | ForEach-Object { $_.FullName }
 [IO.File]::WriteAllLines("$o\classes.txt", [string[]]$cls, $utf)
-& "$jdk\bin\java.exe" -cp "$bt\lib\d8.jar" com.android.tools.r8.D8 --release --min-api 31 --lib $jar --output "$o\dex" "@$o\classes.txt"; Test-Step 'd8'
+if ($cut) {
+  # everything of the app's own stays as it is; only what the tool never uses is thrown away
+  $keep = @('-dontobfuscate', '-dontoptimize', '-ignorewarnings', '-keep class com.mancave.one.** { *; }', '-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod', '-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); *; }', '-keep class * extends com.google.android.gms.internal.mlkit_* { *; }') + @(Get-ChildItem $lib -Recurse -Filter proguard.txt | ForEach-Object { [IO.File]::ReadAllText($_.FullName) })
+  [IO.File]::WriteAllLines("$o\keep.txt", [string[]]$keep, $utf); & "$jdk\bin\jar.exe" cf "$o\own.jar" -C "$o\classes" .; Test-Step 'jar'
+  $ErrorActionPreference = 'Continue'; & "$jdk\bin\java.exe" -cp "$bt\lib\d8.jar" com.android.tools.r8.R8 --release --min-api 31 --lib $jar --pg-conf "$o\keep.txt" --pg-conf "$o\rules.txt" --output "$o\dex" "$o\own.jar" @jars *> "$o\r8.txt"; $ErrorActionPreference = 'Stop'; Test-Step 'r8'
+} else { & "$jdk\bin\java.exe" -cp "$bt\lib\d8.jar" com.android.tools.r8.D8 --release --min-api 31 --lib $jar --output "$o\dex" "@$o\classes.txt"; Test-Step 'd8' }
 Copy-Item "$o\base.apk" "$o\full.apk"; Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $z = [IO.Compression.ZipFile]::Open("$o\full.apk", 'Update'); [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, "$o\dex\classes.dex", 'classes.dex'); $z.Dispose()
 & "$bt\zipalign.exe" -f 4 "$o\full.apk" "$o\aligned.apk"; Test-Step 'align'

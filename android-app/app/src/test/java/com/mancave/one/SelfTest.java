@@ -298,6 +298,9 @@ public class SelfTest extends Instrumentation {
     check("a find's cover, small copy and other pictures are kept, tidied when not used, and backed up", () -> {
       Store s = new Store(dir("ex1"), key); for (String p : new String[] {"c1", "q1", "h1", "h2", "left"}) s.savePic(p, new byte[9]);
       s.apply(put(row("place", "11111111-2222-3333-4444-888888888888", 0, "{\"id\":\"x\",\"sec\":\"eat\",\"t\":\"ZZ cafe\",\"r\":3.5,\"pic\":\"c1\",\"q\":\"q1\",\"ph\":[\"h1\",\"h2\"]}")), null);
+      Store w = new Store(dir("raw"), key); w.savePic("cut1", new byte[9]); w.savePic("raw1", new byte[9]); w.savePic("raw2", new byte[9]);
+      w.apply(put(row("want", "11111111-2222-3333-4444-777777777771", 0, "{\"t\":\"ZZ lamp\",\"pic\":\"cut1\",\"raw\":\"raw1\"}"), row("collect", "11111111-2222-3333-4444-777777777772", 0, "{\"t\":\"ZZ car\",\"pic\":\"cut1\",\"raw\":\"raw2\"}")), null);
+      yes(w.usedPics().size() == 3 && w.usedPics().contains("raw1") && w.usedPics().contains("raw2"), "the photo as it was"); w.close();
       java.util.Set<String> u = s.usedPics(); yes(u.size() == 4 && u.contains("c1") && u.contains("q1") && u.contains("h1") && u.contains("h2"), "used " + u);
       s.setMeta("loose", "{\"q1\":1000,\"h2\":1000,\"left\":1000}"); s.daily(); yes(s.readPic("q1").length == 9 && s.readPic("h2").length == 9 && !new File(s.pics, "left").exists(), "tidied wrongly");
       ByteArrayOutputStream o = new ByteArrayOutputStream(); yes(Backup.write(s, o, "good password".toCharArray(), null) == 0, "missed"); Store b = new Store(dir("ex2"), key); b.replaceAll(Backup.read(new ByteArrayInputStream(o.toByteArray()), "good password".toCharArray(), b), null);
@@ -505,6 +508,8 @@ public class SelfTest extends Instrumentation {
       yes(Update.whole("abc".getBytes(), f) && !Update.whole("abd".getBytes(), f) && !Update.whole("ab".getBytes(), f), "fingerprint");
       for (String s : new String[] {null, "", "<html>", "5000 1.2 " + h, "0 1.2 " + h + " 3", "5000 v1 " + h + " 3", "5000 1.2/3 " + h + " 3", "5000 1.2 " + h + " 999999999"}) yes(Update.read(s) == null, "took " + s);
       long d = 86400000L; yes(Update.due(0, 0, 9 * d) && !Update.due(9 * d - 5000, 0, 9 * d) && !Update.due(0, 9 * d - 5000, 9 * d) && Update.due(20 * d, 20 * d, 9 * d), "when to look");
+      String w = "# 1.4\r\nFour\nmore\n\n# 1.3\nThree\n\n# 1.2\nTwo\n";
+      yes(Update.since(w, "1.2").equals("1.4\nFour\nmore\n\n1.3\nThree"), "skipped versions: " + Update.since(w, "1.2")); yes(Update.since(w, "").equals("1.4\nFour\nmore"), "only the newest"); yes(Update.since(w, "1.4").isEmpty() && Update.since("", "1.2").isEmpty(), "nothing new");
     });
     check("reminders: only for dates where one is switched on", () -> {
       Store s = new Store(dir("r"), key);

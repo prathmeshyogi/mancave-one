@@ -62,6 +62,28 @@ final class Update {
     return s.toString().equals(f.sha);
   }
 
+  /* ---- what is new, told after an update too ---- */
+
+  /** news: "# 1.3" and its lines, newest first. Everything newer than the version this phone ran before; only the newest when that is not known. */
+  static String since(String news, String ran) {
+    StringBuilder s = new StringBuilder(); int n = 0;
+    for (String p : ("\n" + news.replace("\r", "").replace("\uFEFF", "")).split("\n# ")) {
+      String[] q = p.trim().split("\n", 2); if (q.length < 2 || !q[0].matches("[0-9.]+")) continue;
+      if (q[0].equals(ran) || n == 5 || (n == 1 && ran.isEmpty())) break;
+      if (n++ > 0) s.append("\n\n"); s.append(q[0]).append('\n').append(q[1].trim());
+    }
+    return s.toString();
+  }
+  private static String news(Context c) { try (java.io.InputStream i = c.getAssets().open("news.txt")) { return new String(i.readAllBytes(), StandardCharsets.UTF_8); } catch (IOException e) { return ""; } }
+  /** He has read it, or there was nothing to read: the next note is about the next version. */
+  static void seenNews(Context c) { prefs(c).edit().putString("ran", own(c).versionName).apply(); }
+  private static void put(Context c, JSONObject o) throws JSONException {
+    PackageInfo me = own(c); String ran = prefs(c).getString("ran", ""), all = news(c);
+    o.put("now", since(all, ""));
+    if (ran.isEmpty() && me.firstInstallTime == me.lastUpdateTime) { seenNews(c); return; } // a new app has nothing that is new
+    if (!ran.equals(me.versionName)) o.put("fresh", since(all, ran));
+  }
+
   /* ---- what the phone remembers ---- */
 
   private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("update", Context.MODE_PRIVATE); }
@@ -73,7 +95,7 @@ final class Update {
     try {
       SharedPreferences p = prefs(c); Found f = known(c);
       JSONObject o = new JSONObject().put("v", own(c).versionName).put("at", p.getLong("at", 0)).put("busy", busy).put("err", p.getString("err", "")).put("tell", p.getBoolean("tell", false) && seen(c));
-      if (f != null) o.put("name", f.name).put("what", f.what).put("size", f.size);
+      put(c, o); if (f != null) o.put("name", f.name).put("what", f.what).put("size", f.size);
       return o.toString();
     } catch (JSONException e) { return "null"; }
   }
@@ -135,7 +157,7 @@ final class Update {
     if (!p.getBoolean("tell", false) || p.getInt("told", 0) >= f.code || !seen(c)) return;
     channel(c);
     PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, Main.class).setAction(OPEN), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    m.notify(NOTE, new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_remind).setContentTitle("Mancave One " + f.name + " is ready").setContentText("Tap to update. Your things stay.").setContentIntent(open).setAutoCancel(true).build());
+    m.notify(NOTE, new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_remind).setContentTitle("Mancave One " + f.name + " is ready").setContentText(f.what.isEmpty() ? "Tap to update. Your things stay." : f.what).setStyle(new Notification.BigTextStyle().bigText(f.what.isEmpty() ? "Tap to update. Your things stay." : f.what)).setContentIntent(open).setAutoCancel(true).build());
     p.edit().putInt("told", f.code).apply();
   }
 

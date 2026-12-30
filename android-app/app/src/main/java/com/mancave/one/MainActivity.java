@@ -925,6 +925,22 @@ public class MainActivity extends Activity {
         tell("picDone", JSONObject.quote(id), String.valueOf(ok));
       });
     }
+    /** The page asks for a photo without its background. The answer goes to cutDone: the picture, or nothing and why. */
+    @JavascriptInterface public boolean canCut() { return CutOut.here(); }
+    @JavascriptInterface public void cutOut(int n, String b64) {
+      if (b64 == null || b64.length() > 36 << 20 || side.isShutdown()) { tell("cutDone", String.valueOf(n), "''", "'fail'"); return; }
+      side(() -> {
+        CutOut.Done end = (b, why) -> {
+          String u = ""; if (b != null) { java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.WEBP_LOSSY, 92, o); u = "data:image/webp;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP); }
+          tell("cutDone", String.valueOf(n), JSONObject.quote(u), JSONObject.quote(why));
+        };
+        try {
+          byte[] x = Base64.decode(b64, Base64.DEFAULT); android.graphics.Bitmap p = android.graphics.BitmapFactory.decodeByteArray(x, 0, x.length);
+          if (p == null) { end.end(null, "fail"); return; }
+          CutOut.of(MainActivity.this).cut(p, end);
+        } catch (Exception | OutOfMemoryError | LinkageError e) { log("cut-out", e instanceof Exception ? (Exception) e : null); end.end(null, "fail"); }
+      });
+    }
     @JavascriptInterface public String icon() { return simpleIcon() ? "simple" : "symbol"; }
     @JavascriptInterface public boolean setIcon(String name) { return wearIcon("simple".equals(name)); }
     /** What a shared file is called: [name, type]. */
@@ -983,6 +999,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String updState() { return Update.state(MainActivity.this); }
     @JavascriptInterface public void updLook() { looking(true); }
     @JavascriptInterface public void updGet() { install(); }
+    @JavascriptInterface public void updSeen() { Update.seenNews(MainActivity.this); }
     @JavascriptInterface public void updTell(boolean on) { net.execute(() -> { Update.wish(MainActivity.this, on); tellUpdate(); }); }
     @JavascriptInterface public void pickBackup() { main.post(() -> start(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), OPEN)); }
     @JavascriptInterface public void restore(String password) { main.post(() -> { Uri u = from; from = null; if (u != null) MainActivity.this.restore(u, password.toCharArray()); }); }

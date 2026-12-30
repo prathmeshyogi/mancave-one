@@ -326,7 +326,11 @@ $('add').onclick=function(){boxOpen('Add','Add',function(){return go()});var go;
  clothes()};
 /* a photo on a plain background: take the background away from the edges inwards, and read the colour of what is left.
    what is background is judged on a small copy, where specks and shadows do not mislead. only the outline is then followed again on the sharp one */
-function cut(file,done){var u=URL.createObjectURL(file),i=new Image();i.onerror=function(){URL.revokeObjectURL(u);done(null)};i.onload=function(){try{carve(i,done)}catch(e){done(null)}URL.revokeObjectURL(u)};i.src=u}
+function cut(file,done){var u=URL.createObjectURL(file),i=new Image();i.onerror=function(){URL.revokeObjectURL(u);done(null)};i.onload=function(){function old(){try{carve(i,done)}catch(e){done(null)}URL.revokeObjectURL(u)}
+ /* the phone's own tool first. what it gives is a ready cut-out, which carve already knows how to take. no tool, or nothing found: carve does it itself */
+ try{if(!MC||!MC.canCut||!MC.canCut()||clear(i))return old();var k=Math.min(1,2000/Math.max(i.width,i.height));MC.cutOut(sized(i,i.width*k,i.height*k),function(p){if(!p)return old();var m=new Image();m.onerror=old;m.onload=function(){try{var e=Math.max(8,Math.round(Math.max(m.width,m.height)*.02)),c=el('canvas');c.width=m.width+e*2;c.height=m.height+e*2;c.getContext('2d').drawImage(m,e,e);carve(c,function(r){if(!r)return old();URL.revokeObjectURL(u);done(r)})}catch(x){old()}};m.src=p})}catch(e){old()}};i.src=u}
+/* already cut out: most of its edge is see-through */
+function clear(i){var c=sized(i,24,24),d=c.getContext('2d').getImageData(0,0,24,24).data,n=0;for(var k=0;k<576;k++)if((k<24||k>551||k%24===0||k%24===23)&&d[k*4+3]<16)n++;return n>46}
 function hex(R,n){return'#'+R.map(function(v){return('0'+Math.round(v/Math.max(1,n)).toString(16)).slice(-2)}).join('')}
 function carve(i,done){var iw=i.width,ih=i.height,K=Math.min(1,SHARP/Math.max(iw,ih)),B=sized(i,iw*K,ih*K),bw=B.width,bh=B.height,s=Math.min(1,CARD/Math.max(bw,bh)),c=sized(B,bw*s,bh*s),z0=0,z1=0,w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,E=[],x,y,k,p;
   function out(b,q,ok,col){var big=Math.max(b.width,b.height),z=CARD/big,sm=big>520?sized(b,b.width*z,b.height*z):null;toUrl(b,q,function(u){if(!u)return done(null);var r={img:u,small:'',cut:ok,c:col};if(!sm)return done(r);toUrl(sm,.86,function(v){r.small=v;done(r)})})}

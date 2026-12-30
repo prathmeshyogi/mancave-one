@@ -1,0 +1,10 @@
+# 1.3
+Remove background: photos in Wardrobe are cut out by themselves, and Wants and Collectibles have a button for it. Your original photo is kept.
+The app now tells you what is new, before and after an update.
+Simpler App line in Settings.
+
+# 1.2
+A smaller, calmer App line in Settings.
+
+# 1.1
+First public version. The app now finds new versions by itself.
