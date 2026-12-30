@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en" class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My People</title>
+<!--FONT--><!--OUTFIT-->
+<style>
+/* G2 CORNERS, one system for the whole app. A surface asks for it with: border-radius:calc(Npx*var(--g2k));corner-shape:var(--g2). Circles and pills stay as they are. Phones without it get the plain round corner. */
+:root{--g2k:1;--g2:round}@supports (corner-shape:squircle){:root{--g2k:1.9;--g2:squircle}}
+
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}[hidden]{display:none!important}
+body{background:#d9d9dc;display:grid;align-content:center;justify-items:center;gap:12px;overflow:hidden;font-family:Outfit,sans-serif;transition:background-color .35s}
+.dark body{background:#0e0e10}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left;padding:0}
+#app{--foot:24px;--acc:#b4ff00;--on:#0b1a12;--bg:#f2f2f3;--ink:#17171a;--soft:#62626a;--tint:#e3e3e6;--line:#c4c4ca;position:relative;width:min(390px,100vw);height:min(806px,calc(100vh - 64px));border-radius:44px;overflow:hidden;background:var(--bg);color:var(--ink);transition:background-color .35s,color .35s;user-select:none;-webkit-user-select:none}
+.dark #app{--bg:#17171a;--ink:#f5f5f7;--soft:#a2a2ac;--tint:#26262b;--line:#46464e}
+input,textarea{user-select:text;-webkit-user-select:text}
+h1{position:absolute;left:24px;top:40px;font:400 24px/26px Michroma,sans-serif;letter-spacing:.96px}
+.rule{position:absolute;left:24px;right:24px;top:80px;height:1px;background:var(--ink)}
+.plus{width:36px;height:36px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center;position:relative;flex:none}
+.plus:before,.plus:after{content:"";position:absolute;width:14px;height:2px;border-radius:1px;background:currentColor}.plus:after{rotate:90deg}
+.plus:active,.save:active{scale:.94}#add{position:absolute;right:24px;top:35px}
+#edit{position:absolute;inset:0;z-index:60}
+.veil{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .25s}
+#edit form{position:absolute;left:0;right:0;bottom:0;max-height:88%;display:flex;flex-direction:column;background:var(--bg);border-radius:calc(30px*var(--g2k)) calc(30px*var(--g2k)) 0 0;corner-shape:var(--g2);padding:22px 24px 24px;transform:translateY(102%);transition:transform .38s cubic-bezier(.2,.85,.2,1);touch-action:pan-y}
+#edit.up form{transform:none}#edit.up .veil{opacity:1}#edit.drag form{transition:none}
+#edit h2{font:300 28px/1.15 Outfit,sans-serif;padding-right:56px;margin-bottom:8px;overflow-wrap:anywhere}
+#edit .x{position:absolute;right:14px;top:12px}
+.x{width:48px;height:48px;display:grid;place-items:center}.x svg{width:22px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;fill:none}
+.in{overflow-y:auto;scrollbar-width:none;min-height:0;margin:0 -24px;padding:0 24px}.in::-webkit-scrollbar{display:none}
+#edit label{display:block;font-size:14px;color:var(--soft);margin-top:14px}
+#edit label input,#edit textarea{display:block;width:100%;height:46px;font:300 20px Outfit,sans-serif;color:var(--ink);background:none;border:0;border-bottom:1.5px solid var(--line);border-radius:0;outline:none;padding:0;color-scheme:light}
+.dark #edit label input{color-scheme:dark}
+#edit label input:focus,#edit textarea:focus{border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button,.pick{height:44px;padding:0 16px;border-radius:22px;background:var(--tint);font-size:15px;white-space:nowrap}
+.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips.three{display:grid;grid-template-columns:repeat(3,1fr)}.chips.three button{padding:0;text-align:center}.chips.four{display:grid;grid-template-columns:.62fr 1fr 1fr 1.12fr;gap:6px}.chips.four button{padding:0;text-align:center;font-size:14px}#unsaved{flex:none}.tip.rl{margin-top:18px}.save.dim{opacity:.4}.save{transition:opacity .15s;flex:none;width:100%;height:52px;border-radius:26px;background:var(--acc);color:var(--on);font-weight:600;font-size:16px;text-align:center;margin-top:20px}
+.rem{flex:none;height:44px;margin-top:8px;text-align:center;color:var(--soft);font-size:15px}
+.tip{font-size:15px;line-height:1.4;color:var(--soft);margin-top:12px}
+#bar{display:flex;gap:8px;color:#17171a}.dark #bar{color:#f5f5f7}
+#bar button{height:40px;padding:0 18px;border-radius:20px;background:rgba(128,128,136,.22);font-size:15px}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+#deck{position:absolute;left:0;right:0;top:98px;bottom:0;overflow:hidden;touch-action:pan-y;cursor:pointer;outline:none;isolation:isolate}#deck:focus-visible .sl[aria-selected=true]{outline:2px solid var(--ink);outline-offset:4px}#add{z-index:2}
+/* each card is drawn once. a swipe only moves and turns them */
+.sl{position:absolute;overflow:hidden;border-radius:24px;background:#3a3a41;color:#fff;will-change:transform,opacity;backface-visibility:hidden;box-shadow:0 18px 34px -16px rgba(0,0,0,.55)}
+.sl img{position:absolute;top:0;object-fit:cover;object-position:50% 0;pointer-events:none}
+.sl:before{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:92px;background:linear-gradient(rgba(8,8,10,.5),transparent);pointer-events:none}
+.sl p{position:absolute;z-index:2;left:18px;right:18px;top:15px;pointer-events:none}.sl p b,.sl p small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sl p b{font-weight:500;font-size:16px;line-height:1.3}.sl p small{font-size:12.5px;line-height:1.35;opacity:.86}
+/* corners that ease into the straight edge (G2) where the phone can draw them */
+@supports (corner-shape:squircle){.sl{border-radius:46px;corner-shape:squircle}}
+#who h2{cursor:pointer}#who h2 small{display:block;font:400 14px/1.3 Outfit,sans-serif;opacity:.86;margin-top:2px}
+#crop{position:absolute;inset:0;z-index:65;background:#0b0b0d;color:#f5f5f7;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px}#crop[hidden]{display:none}#crop p{margin:0;font-size:15px;opacity:.62}
+#crop .fr{position:relative;overflow:hidden;border-radius:24px;background:#3a3a41;cursor:grab;flex:none}#crop .fr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+@supports (corner-shape:squircle){#crop .fr{border-radius:46px;corner-shape:squircle}}
+#crop input{width:min(264px,70%);accent-color:#f5f5f7;height:44px;margin:0}#crop div.go{display:flex;gap:10px}#crop div.go button{height:50px;padding:0 28px;border-radius:25px;font-size:16px;color:#f5f5f7;background:rgba(128,128,136,.26)}#crop div.go .ok{background:#f5f5f7;color:#0b0b0d;font-weight:600}
+#toast{position:absolute;z-index:70;left:50%;bottom:calc(var(--foot) + 14px);translate:-50% 16px;opacity:0;pointer-events:none;transition:opacity .25s,translate .25s;display:flex;align-items:center;gap:12px;height:48px;padding:0 6px 0 20px;border-radius:24px;background:var(--ink);color:var(--bg);font-size:15px;white-space:nowrap;max-width:calc(100% - 32px)}#toast.on{opacity:1;translate:-50% 0;pointer-events:auto}#toast span{overflow:hidden;text-overflow:ellipsis}#toast button::after{content:"";position:absolute;inset:-6px 0}#toast button{position:relative;flex:none;height:36px;padding:0 14px;border-radius:18px;font-weight:600;background:rgba(128,128,136,.28)}
+.sl i{position:absolute;z-index:3;inset:0;background:#0a0a0c;opacity:0;pointer-events:none}
+.sl.up{box-shadow:0 0 0 2px #b4ff00,0 26px 44px -10px rgba(0,0,0,.7)}
+.bk{position:absolute;inset:0;z-index:0;background:center/cover no-repeat;opacity:0;transition:opacity .5s;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 80px,#000 calc(100% - var(--foot) - 190px),transparent calc(100% - var(--foot) - 10px));mask-image:linear-gradient(transparent,#000 80px,#000 calc(100% - var(--foot) - 190px),transparent calc(100% - var(--foot) - 10px))}.bk.on{opacity:.5}
+#say{display:none;z-index:1;position:absolute;left:24px;right:24px;text-align:center;font-size:16px;line-height:1.3;color:var(--ink);pointer-events:none}
+#deck p.zero{position:absolute;left:24px;right:24px;top:40px;font-size:18px;line-height:1.4;color:var(--soft)}
+/* one person */
+#per{position:absolute;inset:0;z-index:20;overflow:hidden;touch-action:pan-y}
+#roll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#roll::-webkit-scrollbar{display:none}
+#hero{position:absolute;inset:0;overflow:hidden;background:#3a3a41}#hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+#hero:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(8,8,10,.5),transparent 42%)}#sheet{position:relative;margin-top:84px;min-height:calc(100% - 84px);padding-bottom:40px}
+#who{position:relative;height:316px;display:flex;align-items:flex-end;gap:12px;padding:0 24px 18px;color:#fff}
+#who h2{font:500 24px/1.2 Outfit,sans-serif;outline:none;position:absolute;left:24px;right:84px;top:-54px;margin:0;overflow-wrap:anywhere}#shot{margin-right:auto;height:44px;padding:0 16px;border-radius:22px;background:rgba(10,10,12,.42);color:#fff;font-size:15px}
+#facts{background:var(--bg);border-radius:calc(28px*var(--g2k)) calc(28px*var(--g2k)) 0 0;corner-shape:var(--g2);padding:8px 24px 30px;min-height:480px}
+#per .x{position:absolute;z-index:3;right:14px;top:20px;color:#fff;border-radius:50%;background:rgba(10,10,12,.42)}
+#facts h3{font-weight:400;font-size:15px;color:var(--soft);margin:24px 0 2px}
+.row{display:flex;gap:16px;align-items:baseline;width:100%;padding:13px 0;border-bottom:1px solid var(--line);font-size:19px;line-height:1.35;font-weight:300}
+.row:last-child{border:0}.row span{flex:1;overflow-wrap:anywhere}.row small{flex:none;font-size:15px;color:var(--soft);font-weight:400}
+.row.hot small{background:var(--acc);color:var(--on);border-radius:12px;padding:2px 10px}
+.row .rm{flex:none;align-self:center;width:15px;height:15px;margin-right:-8px;color:var(--soft)}.row .rm svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row:active{opacity:.6}
+</style></head><body>
+<div id="app"><h1>My People</h1><div class="rule"></div><div id="deck" role="listbox" tabindex="0" aria-label="Your people. Arrow keys move, Enter opens"><p id="say"></p></div><button id="add" class="plus" type="button" aria-label="Add a person"></button>
+<div id="per" role="dialog" aria-modal="true" hidden><div id="hero"></div><div id="roll"><div id="sheet"><div id="who"><h2 tabindex="-1"></h2><button id="shot" type="button"></button><button class="plus" type="button" aria-label="Add something about them"></button></div><div id="facts"></div></div></div><button class="x" type="button" aria-label="Close"></button></div>
+<div id="toast" role="status"><span></span><button type="button">Undo</button></div><div id="edit" role="dialog" aria-modal="true" hidden><div class="veil"></div><form><button class="x" type="button" aria-label="Close"></button><h2></h2><div class="in"></div><button class="save"></button><button class="rem" type="button">Remove</button></form></div>
+</div>
+<div id="bar"><button id="mode" type="button">Light</button></div>
+<script>
+var $=function(i){return document.getElementById(i)},app=$('app'),calm=matchMedia('(prefers-reduced-motion:reduce)');
+function el(t,c,s){var e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;if(t==='button')e.type='button';return e}
+var X='<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5.5 5.5l11 11M16.5 5.5l-11 11"/></svg>';
+/* pull something down to close it. it only starts when its list is at the top */
+function pull(box,list,move,close){var h=null,y=0;
+ box.addEventListener('pointerdown',function(e){if(e.button||e.target.closest('input,textarea,.side'))return;h={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),on:false};y=0});
+ box.addEventListener('pointermove',function(e){if(!h||e.pointerId!==h.id)return;var dy=e.clientY-h.y,dx=e.clientX-h.x;
+  if(!h.on){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)||dy<-8||list&&list.scrollTop>0){h=null;return}if(dy<8)return;h.on=true;h.y=e.clientY;h.t=performance.now();dy=0;box.setPointerCapture(e.pointerId)}
+  y=Math.max(0,dy);move(y,false)});
+ function end(e){if(!h||e.pointerId!==h.id)return;var on=h.on,v=y/Math.max(30,performance.now()-h.t);h=null;if(!on)return;box._dragged=performance.now();if(e.type==='pointerup'&&(y>110||y>30&&v>.6))close(y);else move(0,true)}
+ box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
+ box.addEventListener('touchmove',function(e){if(h&&h.on&&e.cancelable)e.preventDefault()},{passive:false});
+ box.addEventListener('click',function(e){if(performance.now()-(box._dragged||0)<80){e.stopPropagation();e.preventDefault()}},true)}
+/* the one box that everything is added and changed in */
+var edit=$('edit'),form=edit.querySelector('form'),head=form.querySelector('h2'),body=form.querySelector('.in'),onSave=null,from=null,shutT=0;
+form.querySelector('.x').innerHTML=X;
+var typed=false;function boxOpen(title,save,fn,rem,remSay){typed=false;calmly();clearTimeout(shutT);from=document.activeElement;head.textContent=title;body.textContent='';body.scrollTop=0;onSave=fn;var s=form.querySelector('.save'),r=form.querySelector('.rem');s.hidden=!save;s.textContent=save||'';r.hidden=!rem;r.textContent=remSay||'Remove';r.onclick=rem?function(){rem();shutBox()}:null;edit.hidden=false;form.style.transform='';edit.offsetWidth;edit.classList.add('up')}
+/* closing with something half-typed says so first, the same way from the X, Back, a pull down or a tap beside the sheet. closing once more leaves it out.
+   typed: a choice or photo made here. words count when they differ from what the box opened with */
+var unsaved=el('p','tip','This is not saved. Close again to leave it out.'),asked=0;unsaved.id='unsaved';unsaved.setAttribute('role','status');unsaved.hidden=true;form.insertBefore(unsaved,form.querySelector('.save'));
+function calmly(){asked=0;unsaved.hidden=true}
+body.addEventListener('focusin',function(e){if(e.target._was===undefined&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.target._was=e.target.value});
+function halfway(){return typed||[].some.call(body.querySelectorAll('input,textarea'),function(i){return i._was!==undefined&&i.type!=='file'&&i.value.trim()!==i._was.trim()})}
+function stays(){edit.classList.remove('drag');form.style.transform='';if(!asked)asked=performance.now();unsaved.hidden=false;if(!calm.matches)form.animate([{translate:'0 0'},{translate:'0 -8px'},{translate:'0 0'}],{duration:260,easing:'ease-out'})}
+function boxShut(){if(edit.hidden||!edit.classList.contains('up'))return;/* a hurried double Back is one Back here */if(halfway()&&(!asked||performance.now()-asked<600))return stays();shutBox()}
+function shutBox(){if(edit.hidden)return;edit.classList.remove('up','drag');form.style.transform='';if(document.activeElement&&form.contains(document.activeElement))document.activeElement.blur();if(from&&from.isConnected)from.focus({preventScroll:true});clearTimeout(shutT);shutT=setTimeout(function(){edit.hidden=true;newDay()},calm.matches?0:300)}
+form.onsubmit=function(e){e.preventDefault();if(!onSave||onSave()!==false)shutBox()};
+form.querySelector('.x').onclick=boxShut;edit.querySelector('.veil').onclick=function(){if(halfway())return stays();shutBox()};body.addEventListener('input',function(){calmly();ready()});
+/* Save is quiet until what it needs is filled in. tapping it still shows what is missing */
+function ready(){form.querySelector('.save').classList.toggle('dim',[].some.call(body.querySelectorAll('input,textarea'),function(i){return!i._opt&&i.type!=='file'&&!i.value.trim()}))}new MutationObserver(ready).observe(body,{childList:true});
+pull(form,body,function(y,back){edit.classList.toggle('drag',!back);form.style.transform=y?'translateY('+y+'px)':''},boxShut);
+function field(label,v,type){var l=el('label','',label),i=el('input');i.type=type||'text';i.value=v||'';i.autocomplete='off';i.maxLength=200;l.appendChild(i);body.appendChild(l);return i}
+/* a row of choices. many: more than one can be on */
+function choose(list,on,fn,many){var d=el('div','chips');list.forEach(function(t){var b=el('button','',t);b.setAttribute('aria-pressed',many?on.indexOf(t)>=0:t===on);b.onclick=function(){if(many){var i=on.indexOf(t);if(i<0)on.push(t);else on.splice(i,1);b.setAttribute('aria-pressed',i<0)}else{[].forEach.call(d.children,function(c){c.setAttribute('aria-pressed',c===b)})}if(fn)fn(t)};d.appendChild(b)});body.appendChild(d);return d}
+function need(i,s){if(i.value.trim())return true;i.placeholder=s||'Write something first';i.focus();return false}
+$('mode').onclick=function(){var d=document.documentElement.classList.toggle('dark');this.textContent=d?'Light':'Dark'};
+addEventListener('keydown',function(e){if(e.key==='Escape'){if(!edit.hidden)boxShut();else if(window.back)back()}});
+
+var DAY=864e5,NOW=new Date();NOW.setHours(0,0,0,0);
+/* the app can stay open for days. just after midnight, and whenever it comes to the front, the day is looked at again. only a new day draws anything. an open box is left alone until it closes */
+function newDay(){var d=new Date();d.setHours(0,0,0,0);if(+d===+NOW||!edit.hidden)return;NOW=d;W.forEach(function(o){if(o.el)paint(o)});size();if(cur)fill()}
+var dayT=0;function dayWait(){clearTimeout(dayT);var d=new Date();dayT=setTimeout(function(){newDay();dayWait()},new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,0,0,1)-d)}dayWait();
+document.addEventListener('visibilitychange',function(){if(!document.hidden){newDay();dayWait()}});addEventListener('focus',newDay);
+function ahead(n){return new Date(+NOW+n*DAY+36e5*3)}
+function left(d){var y=NOW.getFullYear(),t=new Date(y,d.getMonth(),d.getDate());if(t<NOW)t=new Date(y+1,d.getMonth(),d.getDate());return Math.round((t-NOW)/DAY)}
+function due(r){return r[2]==='once'?Math.round((r[1]-new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()))/DAY):left(r[1])}
+function soon(n){return n===0?'today':n===1?'tomorrow':n<45?'in '+n+' days':'in '+Math.round(n/30.4)+' months'}
+function short(n){return n===0?'Today':n===1?'Tomorrow':n<45?n+' days':Math.round(n/30.4)+' months'}
+function ago(d){var n=Math.round((NOW-new Date(d).setHours(0,0,0,0))/DAY);return n<1?'Today':n===1?'Yesterday':n<7?n+' days ago':d.toLocaleDateString('en',{day:'numeric',month:'short'})}
+/* made-up people, drawn. a real photo takes the drawing's place */
+var HEAD=['M150 372q-34-10-40-54-34-30-34-104 0-110 74-110t74 110q0 74-34 104-6 44-40 54z','M150 372q-30-8-38-52-22-26-26-84-14-70 28-104 40-26 78 0 44 30 26 104-4 58-26 84-10 44-42 52z','M150 372q-30-8-38-52-22-24-26-70a34 34 0 0 1-8-58 40 40 0 0 1 26-60 44 44 0 0 1 86-6 40 40 0 0 1 34 62 34 34 0 0 1-12 62q-4 46-26 70-8 44-36 52z','M150 372q-30-8-38-52-22-26-26-84-8-58 26-84a34 34 0 1 1 72-2q36 26 30 86-4 58-26 84-10 44-38 52z','M150 372q-34-8-42-46-24-34-22-100-6-86 64-86t64 86q2 66-22 100-10 38-42 46z','M150 372q-34-8-40-44-44-6-42-60-6-150 82-152 88 2 82 152 2 54-42 60-6 36-40 44z'];
+/* a studio silhouette, lit from one side. it is a picture, so the phone draws it once */
+function face(o){if(o.img)return o.img;var d='<path d="'+HEAD[o.h]+'"/><path d="M-20 640q4-190 116-226 22-10 24-66h60q2 56 24 66 112 36 116 226z"/>',f=o.h%2;
+ return o.pic||(o.pic='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1240" viewBox="0 0 300 620"><defs><clipPath id="c">'+d+'</clipPath><filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter><radialGradient id="g" cx="'+(f?.7:.3)+'" cy=".2" r=".9"><stop offset="0" stop-color="'+o.g+'"/><stop offset="1" stop-color="#3c3c44"/></radialGradient></defs><rect width="300" height="640" fill="url(#g)"/><g transform="'+(f?'translate(300 0) scale(-1 1)':'')+'"><g clip-path="url(#c)"><rect x="-30" width="380" height="660" fill="#ededf2"/><g filter="url(#b)" transform="translate(13 7)" fill="#141417">'+d+'</g></g></g></svg>'))}function P(t,h,c,g,b,d){return{t:t,h:h,c:c,g:g,b:b,d:d}}
+var W=[
+P('Maya',0,['#cfc9c4','#1b1b1e','#f0f0ee'],'#c6c6ce',12,{up:[['Send the trek photos','p']],gifts:[['Trail running belt','Idea'],['Ceramic coffee dripper','Idea'],['Film rolls','Given',-300],['A signed cookbook','Received',-190]],notes:[['Starting her own bakery in spring. Wants honest feedback on the menu.',-4],['Talked about the lake trip. Any weekend in March works.',-21]],more:[['Coffee','Black, no sugar'],['Allergy','Peanuts'],['Shoe size','38']]}),
+P('Arjun',4,['#a79f98','#141416','#2c2c31'],'#a9a9b2',47,{up:[['Return his drill','p']],gifts:[['Multi tool','Idea'],['Whisky glasses','Given',-320]],notes:[['Got the new job. First day went well.',-9]],more:[['T-shirt','L'],['Loves','Old motorcycles']]}),
+P('Leo',2,['#b9b1aa','#2a2a2e','#dcdcdf'],'#d0d0d6',96,{up:[],gifts:[['Vinyl: something jazz','Idea']],notes:[['Moving to a new flat, needs help on the 14th.',-2]],more:[['Food','Vegetarian']]}),
+P('Nina',5,['#dcd5cf','#3a3a40','#141416'],'#b4b4bd',150,{up:[],gifts:[['Pottery class for two','Idea'],['Scarf','Received',-40]],notes:[],more:[['Ring size','12'],['Dislikes','Surprise parties']]}),
+P('Sam',1,['#c6beb7','#55555c','#8f8f98'],'#9c9ca6',203,{up:[['Teach them the pasta recipe','p']],gifts:[],notes:[['Thinking about a sabbatical next year.',-33]],more:[]}),
+P('Zoe',3,['#988f88','#111113','#e6e6e8'],'#c0c0c8',288,{up:[],gifts:[['Plant for the balcony','Idea']],notes:[['Passed the exam!',-60]],more:[['Coffee','Oat flat white']]})];
+['Trek buddy','Brother from another mother','Oldest friend','The wise one','Chaos twin','Little sister'].forEach(function(s,i){W[i].n=s});W.forEach(function(o){o.b=ahead(o.b);['gifts','notes'].forEach(function(k){o.d[k].forEach(function(r){var i=k==='notes'?1:2;if(r[i]!==undefined)r[i]=ahead(r[i])})})});
+/* the next date of a person, and what to say about it */
+function next(o){var b=o.b?{n:left(o.b),t:'Birthday'}:null;(o.d.up||[]).forEach(function(r){if(r[1]!=='p'){var n=due(r);if(n>=0&&(!b||n<b.n))b={n:n,t:r[0]}}});return b}
+/* ---------- a hand of cards ----------
+   f is which card is in front, and it can lie between two. every card's place follows from how far it is from f */
+var deck=$('deck'),say=$('say'),n=W.length,cur0=+(sessionStorage.getItem('people')||0)||0,f=0,ft=0,v=0,w=390,h=708,last=0,raf=0,drag=null,CW=264,CH=440,TOP=30,SC=.68,said=null;
+function bake(o){if(o.img||o.baked)return;o.baked=1;var i=new Image();i.onload=function(){var c=el('canvas');c.width=600;c.height=1240;c.getContext('2d').drawImage(i,0,0,600,1240);c.toBlob(function(b){o.pic=URL.createObjectURL(b);if(o.im)o.im.src=o.pic},'image/jpeg',.92)};i.src=face(o)}
+function make(o){bake(o);o.z=o.gone=undefined;o.off=0;var c=el('div','sl');c.setAttribute('role','option');o.el=c;c._o=o;paint(o);deck.insertBefore(c,say)}
+function paint(o){var x=next(o),c=o.el;c.textContent='';o.im=el('img');o.im.alt='';o.im.draggable=false;o.im.src=face(o);sit(o.im,o);c.appendChild(o.im);o.p=el('p');o.p.appendChild(el('b','',o.t));if(o.n)o.p.appendChild(el('small','',o.n));c.appendChild(o.p);o.sh=el('i');c.appendChild(o.sh);o.say=x?x.t+' '+soon(x.n):'';said=null;c.setAttribute('aria-label',o.t+(o.n?', '+o.n:'')+(o.say?', '+o.say:''))}
+function size(){w=deck.clientWidth;h=deck.clientHeight;var H=app.clientHeight,foot=parseFloat(getComputedStyle(deck).getPropertyValue('--foot'))||24,room=h-foot;CW=Math.round(Math.min(w*.62,(room-84)/1.5));CH=Math.round(Math.min(room-84,CW*1.7));TOP=Math.round(Math.max(20,(room-CH)/2));SC=Math.max(CW/w,CH/H);
+ W.forEach(function(o){var s=o.el.style;s.width=CW+'px';s.height=CH+'px';s.left=(w-CW)/2+'px';s.top=TOP+'px';s=o.im.style;s.width=w*SC+'px';s.height=H*SC+'px';s.left=(CW-w*SC)/2+'px'});say.style.top=TOP+CH+22+'px';var z=deck.querySelector('.zero');if(!n&&!z)deck.appendChild(el('p','zero','Tap + to add someone.'));else if(n&&z)z.remove();wake()}
+/* five or more go round without an end */
+function mod(i){return n?((i%n)+n)%n:0}
+function near(i){if(n<5)return i-f;var q=mod(i-f);return q>n/2?q-n:q}
+/* the space around the cards is the front photo, blurred. each one is blurred once, small, and the phone only stretches it */
+var BK=[el('div','bk'),el('div','bk')],bkOn=0,bkFor=null,bkSrc='';BK.forEach(function(b){deck.insertBefore(b,deck.firstChild)});
+function haze(o,done){var src=face(o);if(o.bz&&o.bzOf===src)return done(o.bz);var i=new Image();i.onload=function(){var c=el('canvas'),g=c.getContext('2d'),s=Math.max(74/i.width,116/i.height);c.width=54;c.height=96;g.filter='blur(4px)';g.drawImage(i,(54-i.width*s)/2,(96-i.height*s)*.3,i.width*s,i.height*s);o.bz=c.toDataURL('image/jpeg',.8);o.bzOf=src;done(o.bz)};i.src=src}
+function behind(o){if(!o){if(bkFor){BK[bkOn].classList.remove('on');bkFor=null}return}var src=face(o);if(bkFor===o&&bkSrc===src)return;bkFor=o;bkSrc=src;haze(o,function(z){if(bkFor!==o)return;var a=BK[bkOn],b=BK[bkOn=1-bkOn];b.style.backgroundImage='url('+z+')';b.classList.add('on');a.classList.remove('on')})}
+function lay(){var R=CH*1.5,front=null,best=9;W.forEach(function(o,i){var u=near(i)+(o.off||0),a=Math.abs(u),s=o.el.style,z=100-Math.round(a*20);if(a<best){best=a;front=o}o.x=(w-CW)/2;
+  /* past the second card on each side they are out of sight */
+  var see=Math.max(0,Math.min(1,(2.45-a)/.5));if(!see){if(!o.gone){o.gone=true;s.visibility='hidden'}return}if(o.gone!==false){o.gone=false;s.visibility=''}
+  /* half way between two, both stand clear of each other. that is when they change places, so nothing jumps */
+  var g=u*9*Math.PI/180,out=a<1?Math.sin(Math.PI*a)*CW*.34*(u<0?-1:1):0,x=Math.sin(g)*R+out,y=(1-Math.cos(g))*R+(drag&&drag.lift===o?-18:0),k=1-.045*Math.min(2.5,a);
+  o.x+=x;s.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) rotate('+(u*9).toFixed(3)+'deg) scale('+k.toFixed(4)+')';s.opacity=see.toFixed(3);if(o.z!==z)s.zIndex=o.z=z;
+  o.p.style.opacity=Math.max(0,1-a*2.4).toFixed(3);o.sh.style.opacity=(Math.min(1,a)*.42).toFixed(3)});
+ behind(front);var t=front?front.say:'';if(said!==t)say.textContent=said=t;say.style.opacity=Math.max(0,1-best*3).toFixed(3)}
+function wake(){if(!raf){last=0;raf=requestAnimationFrame(tick)}}
+function tick(ms){var dt=last?Math.min(.034,(ms-last)/1000):.016;last=ms;raf=0;var on=drag&&drag.on,rest=true;if(calm.matches&&!on){f=ft;v=0}else if(!on){v+=((ft-f)*190-v*26)*dt;f+=v*dt;if(Math.abs(ft-f)<.0008&&Math.abs(v)<.004){f=ft;v=0}else rest=false}
+ W.forEach(function(o){if(!o.off)return;o.off=calm.matches||Math.abs(o.off)<.002?0:o.off*Math.exp(-dt*13);rest=false});lay();if(!rest)raf=requestAnimationFrame(tick)}
+function mark(i){if(i===cur0)return;cur0=i;if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)navigator.vibrate(6);W.forEach(function(o,k){o.el.setAttribute('aria-selected',k===i)})}
+function pick(i){if(!n)return wake();i=n<5?Math.max(0,Math.min(n-1,i)):mod(i);ft=f+near(i);mark(i);wake()}
+function order(){}
+function drop0(){if(!drag)return;clearTimeout(drag.hold);if(drag.lift)drag.lift.el.classList.remove('up');drag=null;wake()}
+/* the lifted card stays in front while the others change places behind it */
+function step(o,q){var a=W.indexOf(o),b=n<5?Math.max(0,Math.min(n-1,a+q)):mod(a+q);if(a===b)return;var was=W.map(function(p,i){return[p,near(i)+(p.off||0)]});W.splice(b,0,W.splice(a,1)[0]);f=ft=b;v=0;cur0=-1;mark(b);was.forEach(function(e){e[0].off=e[0]===o?0:e[1]-near(W.indexOf(e[0]))});wake()}
+deck.addEventListener('pointerdown',function(e){if(drag||e.button||!n)return;var c=e.target.closest('.sl');deck.setPointerCapture(e.pointerId);drag={id:e.pointerId,x0:e.clientX,y0:e.clientY,o:c&&c._o,far:0,f0:f,lx:e.clientX,lt:performance.now(),v:0,lift:null,on:false};var d=drag;
+ /* hold the front card and it comes loose: slide it to its new place */
+ if(d.o&&n>1&&d.o===W[cur0])d.hold=setTimeout(function(){if(drag===d&&d.far<7){d.lift=d.o;d.x0=d.lx;f=ft;v=0;d.o.el.classList.add('up');wake();if(navigator.vibrate)navigator.vibrate(18)}},420)});
+deck.addEventListener('pointermove',function(e){var d=drag;if(!d||e.pointerId!==d.id)return;var dx=e.clientX-d.x0,t=performance.now();d.far=Math.max(d.far,Math.hypot(dx,e.clientY-d.y0));
+ if(d.lift){var q=dx>64?1:dx<-64?-1:0;if(q){d.x0+=q*64;step(d.lift,q)}d.lx=e.clientX;return}
+ if(d.far<7)return;clearTimeout(d.hold);if(!d.on){d.on=true;d.x0=e.clientX;d.f0=f;v=0;dx=0}
+ d.v=d.v*.5+(e.clientX-d.lx)/Math.max(6,t-d.lt)*500;d.lx=e.clientX;d.lt=t;var to=d.f0-dx/(CW*.95);if(n<5)to=to<0?to*.25:to>n-1?n-1+(to-n+1)*.25:to;f=ft=to;var c=n<5?Math.max(0,Math.min(n-1,Math.round(f))):mod(Math.round(f));mark(c);wake()});
+function up(e){var d=drag;if(!d||e.pointerId!==d.id)return;drop0();if(d.lift||e.type!=='pointerup'&&!d.on)return pick(cur0);
+ if(d.on){var s=performance.now()-d.lt>90||e.type!=='pointerup'?0:-d.v/(CW*.95),to=Math.round(f+Math.max(-1.4,Math.min(1.4,s*.2)));if(n<5)to=Math.max(0,Math.min(n-1,to));ft=to;v=Math.max(-9,Math.min(9,s));mark(mod(to));return wake()}
+ if(d.far>=7||!d.o)return;var i=W.indexOf(d.o);if(i<0)return;if(i===cur0){if(Math.abs(ft-f)<.2)show(d.o)}else pick(i)}
+deck.addEventListener('pointerup',up);deck.addEventListener('pointercancel',up);deck.addEventListener('contextmenu',function(e){e.preventDefault()});
+deck.addEventListener('keydown',function(e){if(e.key==='ArrowRight')pick(cur0+1);else if(e.key==='ArrowLeft')pick(cur0-1);else if((e.key==='Enter'||e.key===' ')&&n)show(W[cur0]);else return;e.preventDefault()});
+addEventListener('resize',size);/* ---------- one person ---------- */
+var per=$('per'),roll=$('roll'),hero=$('hero'),facts=$('facts'),sheet=$('sheet'),cur=null,px=per.querySelector('.x');px.innerHTML=X;
+var SOFT='cubic-bezier(.2,.85,.2,1)';
+/* where the full picture sits when it is still the front card. the card shows the same picture, only smaller, so the two meet exactly */
+function home(){var H=app.clientHeight;return{transform:'translate(0,'+(98+TOP-H*(1-SC)/2).toFixed(1)+'px) scale('+SC.toFixed(4)+')',clipPath:'inset(0 '+Math.max(0,(w-CW/SC)/2).toFixed(1)+'px '+Math.max(0,H-CH/SC).toFixed(1)+'px round '+(24/SC).toFixed(1)+'px)'}}
+function show(o){cur=o;sessionStorage.setItem('people',W.indexOf(o));hero.innerHTML='';var i=el('img');i.alt='';i.src=face(o);hero.appendChild(i);title(o);sit(i,o);$('shot').textContent=o.img?'Photo':'Add photo';fill();per.hidden=false;per.style.pointerEvents='';per.style.transform='';roll.scrollTop=0;var T={duration:calm.matches?1:420,easing:SOFT};
+ hero.animate([home(o),{transform:'none',clipPath:'inset(0 0px round 0px)'}],T);hero.firstChild.animate([{height:'100%'},{height:'440px'}],{duration:T.duration,easing:SOFT,fill:'forwards'});sheet.animate([{opacity:0,transform:'translateY(120px)'},{opacity:1,transform:'none'}],T);px.animate([{opacity:0},{opacity:1}],T);per.querySelector('h2').focus({preventScroll:true})}
+function hide(y){if(per.hidden||!cur)return;var o=cur;y=typeof y==='number'?y:0;cur=null;per.style.pointerEvents='none';per.style.transform='';if(W.indexOf(o)>=0){paint(o);size()}var T={duration:calm.matches?1:340,easing:SOFT,fill:'forwards'};
+ sheet.animate([{opacity:1,transform:'translateY('+y+'px)'},{opacity:0,transform:'translateY('+(y+90)+'px)'}],{duration:T.duration*.5,fill:'forwards'});px.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'});
+ hero.firstChild.animate([{height:'440px'},{height:'100%'}],T);hero.animate([{transform:'translateY('+y+'px)',clipPath:'inset(0 0px round 0px)'},home(o)],T).onfinish=function(){if(cur)return;per.hidden=true;[hero,sheet,px].forEach(function(e){e.getAnimations().forEach(function(a){a.cancel()})});deck.focus({preventScroll:true})}}
+/* your own photo of them. it never leaves this page */
+function readPhoto(q,done){var i=new Image(),u=URL.createObjectURL(q);i.onload=function(){var c=el('canvas'),s=Math.min(1,1700/Math.max(i.width,i.height));c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);done(c.toDataURL('image/jpeg',.9))};i.onerror=function(){URL.revokeObjectURL(u);done('')};i.src=u}
+/* f = where the photo sits: across %, down %, zoom. the same three numbers place it on the card, on the open card and in the adjuster */
+function sit(im,o){var f=o.img&&o.f||[50,0,1];im.style.objectPosition=im.style.transformOrigin=f[0]+'% '+f[1]+'%';im.style.scale=f[2]}
+function setPhoto(o,img,f){o.img=img;o.f=img?f||[50,0,1]:undefined;o.bz=o.bzOf=undefined;o.im.src=face(o);sit(o.im,o);if(cur===o){hero.firstChild.src=face(o);sit(hero.firstChild,o);$('shot').textContent=o.img?'Photo':'Add photo'}if(typeof paint==='function'&&W.indexOf(o)>=0)paint(o)}
+var crop=el('div');crop.id='crop';crop.hidden=true;crop.setAttribute('role','dialog');crop.setAttribute('aria-label','Move and zoom the photo');crop.innerHTML='<p>Drag to move. Pinch or slide to zoom.</p><div class="fr"><img alt=""></div><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><div class="go"><button type="button">Cancel</button><button type="button" class="ok">Done</button></div>';app.appendChild(crop);
+(function(){var fr=crop.querySelector('.fr'),im=fr.firstChild,zr=crop.querySelector('input'),f=[50,0,1],done=null,pts={},d0=0,z0=1;
+ function put(){f[0]=Math.max(0,Math.min(100,f[0]));f[1]=Math.max(0,Math.min(100,f[1]));f[2]=Math.max(1,Math.min(4,f[2]));im.style.objectPosition=im.style.transformOrigin=f[0]+'% '+f[1]+'%';im.style.scale=f[2];zr.value=f[2]}
+ function move(dx,dy){var fw=fr.clientWidth,fh=fr.clientHeight,s=Math.max(fw/im.naturalWidth,fh/im.naturalHeight),ox=im.naturalWidth*s*f[2]-fw,oy=im.naturalHeight*s*f[2]-fh;if(ox>1)f[0]-=dx/ox*100;if(oy>1)f[1]-=dy/oy*100;put()}
+ fr.onpointerdown=function(e){try{fr.setPointerCapture(e.pointerId)}catch(x){}pts[e.pointerId]=[e.clientX,e.clientY];var k=Object.keys(pts);if(k.length===2){d0=Math.hypot(pts[k[0]][0]-pts[k[1]][0],pts[k[0]][1]-pts[k[1]][1])||1;z0=f[2]}};
+ fr.onpointermove=function(e){var p=pts[e.pointerId];if(!p)return;var k=Object.keys(pts),dx=e.clientX-p[0],dy=e.clientY-p[1];pts[e.pointerId]=[e.clientX,e.clientY];if(k.length===1)move(dx,dy);else if(k.length===2){f[2]=z0*Math.hypot(pts[k[0]][0]-pts[k[1]][0],pts[k[0]][1]-pts[k[1]][1])/d0;move(dx/2,dy/2)}};
+ fr.onpointerup=fr.onpointercancel=function(e){delete pts[e.pointerId]};
+ fr.addEventListener('wheel',function(e){e.preventDefault();e.stopPropagation();f[2]*=e.deltaY<0?1.08:1/1.08;put()},{passive:false});
+ zr.oninput=function(){f[2]=+zr.value;put()};
+ function shut(r){crop.hidden=true;im.removeAttribute('src');pts={};var d=done;done=null;if(d)d(r)}
+ crop.querySelector('.go').firstChild.onclick=function(){shut(null)};crop.querySelector('.ok').onclick=function(){shut([Math.round(f[0]*10)/10,Math.round(f[1]*10)/10,Math.round(f[2]*100)/100])};
+ crop.onkeydown=function(e){if(e.key==='Escape'){e.stopPropagation();shut(null)}else if(e.key.indexOf('Arrow')===0&&e.target!==zr){e.preventDefault();move(e.key==='ArrowLeft'?14:e.key==='ArrowRight'?-14:0,e.key==='ArrowUp'?14:e.key==='ArrowDown'?-14:0)}};
+ /* opens on one picture and answers with where it should sit, or nothing if cancelled */
+ window.adjust=function(src,at,fn){var A=app.clientWidth,H=app.clientHeight,cw=Math.min(A*.72,(H-250)/(CH/CW)),ch=cw*CH/CW;fr.style.width=Math.round(cw)+'px';fr.style.height=Math.round(ch)+'px';f=(at||[50,30,1]).slice();done=fn;im.onload=put;im.src=src;crop.hidden=false;put();crop.querySelector('.ok').focus({preventScroll:true})}})();
+var shotIn=el('input');shotIn.type='file';shotIn.accept='image/*';shotIn.hidden=true;per.appendChild(shotIn);$('shot').onclick=function(){var o=cur;if(!o)return;if(!o.img){shotIn.click();return}
+ boxOpen('Photo','',null,function(){var was=[o.img,o.f];setPhoto(o,'');toast('Photo removed',function(){setPhoto(o,was[0],was[1])})},'Remove photo');
+ var d=el('div','chips'),a=el('button','','Move and zoom'),b=el('button','','Replace');a.type=b.type='button';a.onclick=function(){boxShut();adjust(o.img,o.f,function(f){if(f){o.f=f;sit(o.im,o);if(cur===o)sit(hero.firstChild,o)}})};b.onclick=function(){boxShut();shotIn.click()};d.appendChild(a);d.appendChild(b);body.appendChild(d)};
+shotIn.onchange=function(){var o=cur,q=shotIn.files[0];shotIn.value='';if(o&&q)readPhoto(q,function(r){if(!r){toast('That photo could not be opened');return}adjust(r,null,function(f){if(f)setPhoto(o,r,f)})})};
+window.back=function(){if(!crop.hidden)crop.querySelector('.go').firstChild.click();else hide()};px.onclick=function(){hide()};
+/* the name on an open card is the way to change the name and phrase, or to remove the person. removing can be undone for ten seconds */
+function title(o){var hh=per.querySelector('h2');hh.textContent=o.t;if(o.n)hh.appendChild(el('small','',o.n));hh.setAttribute('aria-label',o.t+(o.n?', '+o.n:'')+'. Change')}
+/* a plain message never costs an Undo: the Undo comes back after it */
+var toastT=0,tS='',tU=null,tH=null;function toast(s,undo){if(undo)tH=null;else if(tU)tH=[tS,tU];tS=s;tU=undo||null;clearTimeout(toastT);var e=$('toast');e.firstChild.textContent=s;e.lastChild.hidden=!undo;e.style.paddingRight=undo?'':'20px';e.lastChild.onclick=function(){clearTimeout(toastT);tU=null;e.classList.remove('on');undo()};e.classList.add('on');toastT=setTimeout(function(){var h=tH;tH=tU=null;if(h)return toast(h[0],h[1]);e.classList.remove('on')},undo?1e4:tH?2600:5e3)}
+function rename(o){boxOpen(o.t,'Save',function(){if(!need(a,'A name first'))return false;o.t=a.value.trim();o.n=b.value.trim();title(o);paint(o);size()},function(){gone(o)},'Remove '+o.t);var a=field('Name',o.t),b=field('A word or phrase for them',o.n);b._opt=true;a.maxLength=b.maxLength=40}
+function gone(o){var i=W.indexOf(o);if(i<0)return;W.splice(i,1);o.el.remove();n=W.length;cur=null;per.hidden=true;[hero,sheet,px].forEach(function(e){e.getAnimations().forEach(function(a){a.cancel()})});cur0=-1;f=ft=Math.max(0,Math.min(i,n-1));v=0;size();pick(f);
+ toast(o.t+' removed',function(){W.splice(Math.min(i,W.length),0,o);n=W.length;make(o);size();cur0=-1;f=ft=W.indexOf(o);v=0;pick(f)})}
+per.querySelector('h2').onclick=function(){if(cur)rename(cur)};
+pull(per,roll,function(y,back){per.style.transition=back?'transform .3s '+SOFT:'none';per.style.transform=y?'translateY('+y*.9+'px)':''},function(y){hide(y*.9)});function row(a,b,hot,fn,bell){var r=el('button','row'+(hot?' hot':''));r.appendChild(el('span','',a));if(bell){var m=el('i','rm');m.innerHTML=BELL;m.setAttribute('role','img');m.setAttribute('aria-label','reminder on');r.appendChild(m)}if(b)r.appendChild(el('small','',b));r.onclick=fn;return r}
+/* a reminder from the phone itself, only for a date where it is switched on. kept with the date: '0' on the day, '1' the day before, '7' a week before */
+var BELL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>',RM=[['Off',''],['On the day','0'],['Day before','1'],['Week before','7']];
+/* a date that comes once: has the morning of its reminder gone by? */
+function late(v,x){return!!x&&new Date(v.getFullYear(),v.getMonth(),v.getDate()-x,9)<=new Date()}var LATE='That morning has already passed. Choose a nearer one, or Off.';
+function remind(v,set){var M=window.parent!==window&&window.parent.MCS,tip=null,d;v=/^[017]$/.test(v)?v:'';body.appendChild(el('p','tip rl','Remind me'));
+ function say(s){if(!tip){tip=el('p','tip','');tip.setAttribute('role','status');body.appendChild(tip)}tip.textContent=s;tip.hidden=!s}
+ function press(x){[].forEach.call(d.children,function(c,i){c.setAttribute('aria-pressed',RM[i][1]===x)})}
+ d=choose(RM.map(function(r){return r[0]}),RM.filter(function(r){return r[1]===v})[0][0],function(t){var x=RM.filter(function(r){return r[0]===t})[0][1];typed=true;if(!x||!M||!M.remindAsk){say('');return set(x)}
+  M.remindAsk(function(ok){if(ok){say('');return set(x)}set('');press('');say('Notifications are off for Mancave on this phone. Turn them on in the phone\u2019s settings, then choose again.')})});
+ d.say=say;d.classList.add('four');d.setAttribute('role','group');d.setAttribute('aria-label','Remind me');if(v&&M&&M.remindOk&&!M.remindOk())say('Notifications are off for Mancave on this phone, so this reminder cannot show.');return d}
+function part(name,list){if(!list.length)return;facts.appendChild(el('h3','',name));var d=el('div');list.forEach(function(r){d.appendChild(r)});facts.appendChild(d)}
+function fill(){var o=cur,d=o.d,y=roll.scrollTop;facts.textContent='';
+ for(var z=d.up.length;z--;)if(d.up[z][1]!=='p'&&d.up[z][2]==='once'&&due(d.up[z])<0)d.up.splice(z,1);var up=d.up.filter(function(r){return r[1]!=='p'}).map(function(r){return{n:due(r),e:r}});if(o.b)up.push({n:left(o.b),e:null});up.sort(function(a,b){return a.n-b.n});
+ part('Coming up',up.map(function(u,i){return row(u.e?u.e[0]:'Birthday',short(u.n),i===0,function(){dateBox(u.e)},u.e?u.e[3]&&!(u.e[2]==='once'&&late(u.e[1],u.e[3])):o.rb)}).concat(d.up.filter(function(r){return r[1]==='p'}).map(function(r){return row(r[0],'You promised',false,function(){promise(r)})})));
+ part('Gifts',d.gifts.map(function(g){return row(g[0],g[1]==='Idea'?'Idea':g[1]==='Given'?'Given '+month(g[2]):'From '+o.t,false,function(){gift(g)})}));
+ try{part('Places',(window.parent!==window&&parent.mancavePlaces?parent.mancavePlaces(o):[]).map(function(p){return row(p.t,p.s,false,function(){parent.mancaveFind(p.o)})}))}catch(e){}
+ part('Notes',d.notes.map(function(q){return row(q[0],ago(q[1]),false,function(){note(q)})}));
+ part('Good to know',d.more.map(function(m){return row(m[0],m[1],false,function(){detail(m)})}));
+ if(!facts.children.length)facts.appendChild(el('p','tip','Nothing here yet. Tap + to add a date, a gift or a note.'));roll.scrollTop=y}
+function month(d){return d?d.toLocaleDateString('en',{month:'short',year:d.getFullYear()===NOW.getFullYear()?undefined:'numeric'}):''}
+function drop(L,x){var i=L.indexOf(x),o=cur;if(i<0)return;L.splice(i,1);fill();toast('Removed',function(){L.splice(Math.min(i,L.length),0,x);if(cur===o)fill()})}
+function iso(d){var q=function(v){return('0'+v).slice(-2)};return d?d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate()):''}
+function day(i){if(!i.value)return null;var a=i.value.split('-');return new Date(+a[0],a[1]-1,+a[2])}
+function area(v,l){var t=el('textarea');t.style.cssText='height:120px;padding:10px 0;line-height:1.4;resize:none;font-size:18px';t.value=v||'';t.setAttribute('aria-label',l);t.placeholder=l;body.appendChild(t);return t}
+function dateBox(r){var o=cur,rm;if(!r){rm=o.rb||'';boxOpen('Birthday','Save',function(){var v=day(d);if(!v){d.focus();return false}o.b=v;o.rb=rm||undefined;fill()},function(){var was=o.b,wr=o.rb;o.b=null;o.rb=undefined;fill();toast('Birthday removed',function(){o.b=was;o.rb=wr;if(cur===o)fill()})});var d=field('Date',iso(o.b),'date');remind(rm,function(x){rm=x});return}
+ var how=r[2]==='once'?'Once':'Every year';rm=r[3]||'';boxOpen('Date','Save',function(){var v=day(q);if(!need(a)||!v)return false;if(how==='Once'&&v<new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate())){q.focus();return false}if(how==='Once'&&late(v,rm)&&(rm!==(r[3]||'')||r[2]!=='once'||iso(v)!==iso(r[1]))){rl.say(LATE);return false}r[0]=a.value.trim();r[1]=v;r[2]=how==='Once'?'once':'';r[3]=rm;while(r.length>2&&!r[r.length-1])r.length--;fill()},function(){drop(o.d.up,r)});var a=field('What',r[0]),q=field('Date',iso(r[1]),'date');choose(['Every year','Once'],how,function(t){how=t});var rl=remind(rm,function(x){rm=x})}
+function promise(r){var o=cur,L=o.d.up;boxOpen('Promise','I kept it',function(){if(a.value.trim())r[0]=a.value.trim();var i=L.indexOf(r);L.splice(i,1);fill();toast('Kept',function(){L.splice(Math.min(i,L.length),0,r);if(cur===o)fill()})},function(){drop(L,r)});var a=field('You promised '+o.t,r[0]);a._opt=true;a.onchange=function(){if(a.value.trim()){r[0]=a.value.trim();fill()}}}
+function gift(g){var idea=g[1]==='Idea',o=cur;boxOpen('Gift',idea?'I gave it':'Save',function(){if(!need(a))return false;g[0]=a.value.trim();if(idea){g[1]='Given';g[2]=new Date();toast('Marked as given',function(){g[1]='Idea';g.length=2;if(cur===o)fill()})}fill()},function(){drop(cur.d.gifts,g)});var a=field('Gift',g[0]);if(idea)a.onchange=function(){if(a.value.trim()){g[0]=a.value.trim();fill()}};body.appendChild(el('p','tip',idea?'An idea for '+cur.t+'.':g[1]==='Given'?'You gave this in '+g[2].toLocaleDateString('en',{month:'long',year:'numeric'})+'.':cur.t+' gave you this in '+g[2].toLocaleDateString('en',{month:'long',year:'numeric'})+'.'))}
+function note(q){boxOpen(ago(q[1]),'Save',function(){if(!need(t))return false;q[0]=t.value.trim();fill()},function(){drop(cur.d.notes,q)});var t=area(q[0],'Note')}
+function detail(m){boxOpen('Good to know','Save',function(){if(!need(w)||!need(a))return false;m[0]=w.value.trim();m[1]=a.value.trim();fill()},function(){drop(cur.d.more,m)});var w=field('What',m[0]),a=field('Answer',m[1])}
+/* one + for everything about this person */
+$('who').querySelector('.plus').onclick=function(){var o=cur,k='Note',sub='Idea',how='Every year',rm='',rl,a,b,z;boxOpen('Add for '+o.t,'Save',function(){if(k==='Birthday'){var bd=day(b);if(!bd){b.focus();return false}o.b=bd;o.rb=rm||undefined;fill();return}if(!need(a))return false;var v=a.value.trim();
+  if(k==='Note')o.d.notes.unshift([v,new Date()]);else if(k==='Gift')o.d.gifts.unshift(sub==='Idea'?[v,sub]:[v,sub,new Date()]);else if(k==='Promise')o.d.up.push([v,'p']);else if(k==='Date'){var t=day(b);if(!t||how==='Once'&&t<new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate())){b.focus();return false}if(how==='Once'&&late(t,rm)){rl.say(LATE);return false}o.d.up.push(rm?[v,t,how==='Once'?'once':'',rm]:how==='Once'?[v,t,'once']:[v,t])}else{if(!need(b))return false;o.d.more.push([v,b.value.trim()])}fill()});
+ choose(['Note','Gift','Promise','Date','Detail'].concat(o.b?[]:['Birthday']),k,function(t){k=t;form2()}).classList.add('three');z=body.children.length;
+ function form2(){var had=a?a.value:'';rm='';while(body.children.length>z)body.lastChild.remove();if(k==='Note')a=area('','What do you want to remember?');else if(k==='Gift'){choose(['Idea','Given','Received'],sub='Idea',function(t){sub=t});a=field('Gift')}else if(k==='Promise')a=field('What did you promise?');else if(k==='Date'){a=field('What is it?');b=field('When','','date');how='Every year';choose(['Every year','Once'],how,function(t){how=t});rl=remind('',function(x){rm=x})}else if(k==='Birthday'){b=field('Birthday','','date');remind('',function(x){rm=x})}else{a=field('What','');a.placeholder='Coffee, shoe size, allergy';b=field('Answer')}if(had&&k!=='Birthday'){a._was='';a.value=had;ready()}else if(had)typed=true}form2()};
+/* add a person. the photo never leaves this page */
+$('add').onclick=function(){var img='';boxOpen('New person','Add',function(){if(!need(a,'A name first'))return false;var o={t:a.value.trim(),n:k.value.trim(),h:n%6,g:'#b4b4bd',b:day(b),img:img,d:{up:[],gifts:[],notes:[],more:[]}},at=n?cur0+1:0;W.splice(at,0,o);n=W.length;make(o);order();size();f=at;v=0;cur0=-1;pick(at)});
+ var a=field('Name'),k=field('A word or phrase for them'),b=field('Birthday, if you know it','','date');k._opt=b._opt=true;a.maxLength=k.maxLength=40;var p=el('button','pick','Choose a photo'),f=el('input');p.style.marginTop='18px';f.type='file';f.accept='image/*';f.hidden=true;p.onclick=function(){f.click()};f.onchange=function(){var q=f.files[0];if(q)readPhoto(q,function(r){img=r||img;if(r)typed=true;p.textContent=r?'Photo chosen':'Could not be opened. Try another'})};body.appendChild(p);body.appendChild(f)};
+W.forEach(make);order();size();cur0=Math.min(cur0,n-1);f=ft=cur0;pick(cur0);
+/* brings the line a search found into view and lets it glow once */
+function toLine(s){var k=function(t){return t.replace(/[\s,:]/g,'')},a=k(s),r=[].filter.call(facts.querySelectorAll('.row'),function(r){var b=k(r.textContent),c=k(r.firstChild.textContent);return b===a||c&&a.indexOf(c)===0})[0];if(!r)return;var p=roll.getBoundingClientRect(),q=r.getBoundingClientRect(),z=p.width/roll.offsetWidth||1;roll.scrollTop+=(q.top-p.top)/z-roll.clientHeight*.4;if(!calm.matches)r.animate([{backgroundColor:'rgba(180,255,0,0)'},{backgroundColor:'rgba(180,255,0,.3)',offset:.25},{backgroundColor:'rgba(180,255,0,0)'}],{duration:1500,easing:'ease-out'})}
+window.demo={again:function(){if(cur&&!per.hidden)fill()},open:function(o,line){var i=W.indexOf(o);if(i<0)return;if(!edit.hidden){boxShut();if(edit.classList.contains('up'))return}f=ft=i;v=0;cur0=-1;pick(i);show(o);if(line)setTimeout(function(){if(cur===o)toLine(line)},420)},W:W,setPhoto:setPhoto,readPhoto:readPhoto,show:show,hide:hide,pick:pick,at:function(){return{i:cur0,f:f,n:n,order:W.map(function(o){return o.t}),x:W.map(function(o){return Math.round(o.x)}),open:!per.hidden}}};
+</script></body></html>

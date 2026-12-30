@@ -1,0 +1,1 @@
+<!-- Android would stretch a small copy of the logo, so its own opening is plain and the app draws the logo itself, sharp --><shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#09090D"/></shape>

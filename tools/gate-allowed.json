@@ -1,0 +1,23 @@
+{
+  "_about": "What gate.ps1 accepts. Changing this file is a decision: a new address or permission needs the privacy engineer's reason and, if it sends or asks anything new, the owner's yes.",
+  "hosts": {
+    "www.google.com": "Open in Maps: opens Google Maps with a find's name and town, only when he taps it",
+    "open.spotify.com": "a song or album link he added",
+    "image-cdn-": "Spotify cover pictures (start of the address)",
+    "www.imdb.com": "a film link he added",
+    "v3.sg.media-imdb.com": "IMDb's own title lookup for a film he added",
+    "takeout.google.com": "shown as text in the Keep import help; never contacted by the app",
+    "www.w3.org": "a name inside drawings (SVG); never contacted",
+    "schemas.android.com": "a name inside Android files; never contacted",
+    "example.com": "made-up address inside the self test"
+  },
+  "permissions": {
+    "android.permission.INTERNET": "fetching what a link he added points to",
+    "android.permission.VIBRATE": "the few key moments",
+    "android.permission.USE_BIOMETRIC": "the Vault and locked notes",
+    "android.permission.POST_NOTIFICATIONS": "reminders he switched on",
+    "android.permission.RECEIVE_BOOT_COMPLETED": "putting his reminders back after the phone restarts"
+  },
+  "javaLogLines": 3,
+  "pageWarnLines": 4
+}

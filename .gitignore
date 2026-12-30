@@ -1,0 +1,18 @@
+# never goes online: the signing key, builds and backups
+android-app/signing/
+*.jks
+*.keystore
+key.txt
+android-app/build/
+*.apk
+*.idsig
+*.zip
+
+# made by build.ps1
+draft.html
+notes.html
+people.html
+wear.html
+
+# written by the checks
+audits/

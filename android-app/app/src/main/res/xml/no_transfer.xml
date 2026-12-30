@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nothing of this app is copied to a cloud or another phone by Android: the key stays behind, so the copy could never be opened. Back up in Settings is the way -->
+<data-extraction-rules>
+  <cloud-backup><exclude domain="root"/><exclude domain="file"/><exclude domain="database"/><exclude domain="sharedpref"/><exclude domain="external"/></cloud-backup>
+  <device-transfer><exclude domain="root"/><exclude domain="file"/><exclude domain="database"/><exclude domain="sharedpref"/><exclude domain="external"/></device-transfer>
+</data-extraction-rules>

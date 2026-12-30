@@ -1,0 +1,47 @@
+# Mancave One
+
+A private, offline Android app that keeps one person's things in one calm place: notes, wants, needs, people, clothes, films, music, finance, collectibles, documents, wellbeing, places to explore, and a vault.
+
+No accounts, no tracking and no server. Everything a person saves stays on their own phone.
+
+**All content in this repository is made up.** It holds no personal data, no backups and no signing key.
+
+## What is here
+
+| Path | What it is |
+|---|---|
+| `draft.src.html` | The app: home, search and most pages |
+| `notes.src.html`, `people.src.html`, `wear.src.html` | Three pages that are joined into the app |
+| `find.js` | The search |
+| `build.ps1`, `join-rooms.ps1` | Put the pages, fonts and libraries together |
+| `serve.ps1`, `screen.html` | Preview on a PC at real phone size |
+| `android-app` | The phone side: saving, vault, backup, reminders, sharing |
+| `tests`, `tools` | Automatic checks |
+
+## See it on a PC (Windows)
+
+```powershell
+.\build.ps1 wear; .\build.ps1 people; .\build.ps1 notes; .\build.ps1 draft
+.\serve.ps1
+```
+
+Then open http://localhost:8765
+
+## Build the Android app
+
+`android-app\build-apk.ps1` expects two things that are not in this repository:
+
+1. A folder `android-tools` next to this one, holding a `jdk`, the Android `build-tools` and an Android `platform`.
+2. Your own signing key in `android-app\signing`: `mancave.jks`, and its password in `key.txt`. Never upload these.
+
+`build-apk.ps1 -Test` builds a separate test app with its own data.
+
+## Checks
+
+```powershell
+.\tools\gate.ps1
+```
+
+## Made by others
+
+GSAP, ScrollTrigger and Lenis, and the fonts Michroma, Outfit, Anybody and Roboto, belong to their makers and keep their own licences: see `lib\font-licences.txt` and `lib\library-licences.txt`.

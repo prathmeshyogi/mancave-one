@@ -1,0 +1,19 @@
+<style>/* phone only: fill the screen, no frame around it */html,body{height:100%}body{display:block;background:var(--dk)}#app{width:100vw;height:100vh;border-radius:0}#splash{display:none}*{-webkit-tap-highlight-color:transparent}</style>
+<script>
+addEventListener('DOMContentLoaded',function(){var h=document.documentElement,was=null;function tell(){var d=h.classList.contains('dark');if(d!==was&&window.MancaveApp){was=d;MancaveApp.dark(d)}}
+ /* during a light/dark change the strips wait, then fade together with the page */
+ addEventListener('mancave-fade',function(e){var d=h.classList.contains('dark');if(up||d===was||!window.MancaveApp)return;if(e.detail<1)MancaveApp.tint(d,e.detail);else tell()});
+ /* the strips behind the clock and gesture bar take the app's colour once the opening screen has gone, even if it ended before this ran */
+ var up=true;(function look(){var s=document.getElementById('splash');if(s)s.remove();if(!window.mancave)return setTimeout(look,30);setTimeout(function(){up=false;tell();if(window.MancaveApp)MancaveApp.shown();mancaveShare()},120)})();new MutationObserver(function(){if(!up&&!h.classList.contains('fly'))tell()}).observe(h,{attributes:true,attributeFilter:['class']})});
+/* in search the keyboard lies over the wall, so nothing is squeezed while it opens. everywhere else the page moves up for it */
+addEventListener('focusin',function(e){if(window.MancaveApp&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))MancaveApp.keys(e.target.id==='q'?1:2)});addEventListener('focusout',function(e){if(window.MancaveApp&&e.target.id==='q')MancaveApp.keys(0)});
+function mancaveShare(){if(!window.MancaveApp||!MancaveApp.shared||!window.mancave||!mancave.share)return;var s=MancaveApp.shared();if(!s)return;try{s=JSON.parse(s)}catch(e){return}mancave.share(s,true)}
+/* a layer on its way out: it can still be seen for a moment, but it is no longer open */
+function mancaveGoing(e){if(e.id==='edit'){var i=e.querySelector('.in');return!!i&&i.inert}if(e._shut===true||e.style.pointerEvents==='none')return true;return['col','fr','ex','doc'].indexOf(e.id)>=0&&e.getAnimations().some(function(a){var k=a.effect&&a.effect.getKeyframes();return!!k&&k.length>1&&k[k.length-1].opacity==='0'})}
+/* Back does one thing: it closes what is on top, then steps back, then goes Home, then leaves. what is already closing is passed over, so a quick second Back is not lost;
+   but while something is still closing it never leaves the app */
+function mancaveBack(){var L=['edit','want','col','fr','ex','doc','sheet','detail','cave'].map(function(i){return document.getElementById(i)}).filter(function(e){return e&&!e.hidden}),n=mancave.at().section,w={'Notes':'notes','Wear':'wear','My People':'people'}[n],r=w&&mancave.rooms.win(w),M=[];
+ if(r)M=[].filter.call(r.document.querySelectorAll('[role=dialog]:not([hidden])'),function(e){return e.id==='edit'?!e.classList.contains('up'):e.style.pointerEvents==='none'});
+ var out=L.filter(mancaveGoing),all=out.concat(M);all.forEach(function(e){e.hidden=true});
+ try{if(L.length>out.length){dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));return true}if(mancave.rooms.back())return true;if(mancave.again())return true;if(n!=='Home'){mancave.goTo(0);return true}return all.length>0}finally{all.forEach(function(e){e.hidden=false})}}
+</script>
