@@ -47,7 +47,7 @@
   return W}
  function samples(){var notes=[];for(var i=0;i<10;i++)notes.push({t:'Made-up note '+i,l:[['p','Made-up line '+i]],at:17e11-i});
   return{film:[{t:'Made-up film A',r:7.1,me:0,c:1,a:10,b:20},{t:'Made-up film B',r:6,me:0,c:2,a:11,b:21}],album:[{t:'Made-up album',m:'Nobody',a:1,b:2,on:false}],song:[{t:'Made-up song',m:'Nobody',sp:'https://open.spotify.com/track/x',cv:'https://image-cdn-ak.spotifycdn.com/image/x',a:1,b:2,on:false}],
-   need:[{t:'Made-up need 1',done:false},{t:'Made-up need 2',done:false},{t:'Made-up need 3',done:true}],want:[{t:'Made-up want',s:'data:image/png;base64,AAAA',got:0}],goal:[{n:'Made-up goal',t:50000,s:100}],card:[{name:'Made-up card',q:0}],note:notes,vault:[['Made-up bank',[['Login','sample-user']]]]}}
+   need:[{t:'Made-up need 1',done:false},{t:'Made-up need 2',done:false},{t:'Made-up need 3',done:true}],want:[{t:'Made-up want',s:'data:image/svg+xml,made-up',cut:'data:image/svg+xml,made-up',got:0}],goal:[{n:'Made-up goal',t:50000,s:100}],card:[{name:'Made-up card',q:0}],note:notes,vault:[['Made-up bank',[['Login','sample-user']]]]}}
  /* a world that has been started once with the samples and then opened again, as on any day after the first */
  function later(){var W=world().boot(samples());W.tick(3000);return W.again(samples())}
  function yes(c,why){if(!c)throw new Error(why)}
@@ -116,10 +116,17 @@
   V.finger=true;V.M.openVault(function(y){ok=y});V.tick(5);eq(V.L.vault.map(function(s){return s[0]}),['Made-up bank'],'opened');V.L.vault.length=0;V.settle();eq(V.count('vault'),0,'removed while open')}],
  ['small facts kept with the saved things travel with them',function(){
   var W=later();W.M.mark('col-no',7);W.settle();yes(W.ph.seeds.indexOf('#col-no=7')>=0,'not saved');eq(W.again(samples()).M.mark('col-no'),'7','after a restart')}],
- ['a removed sample never returns, a new sample is added once',function(){
-  var W=later();W.L.film.splice(0,1);W.settle();var s=samples();s.film.push({t:'Made-up film C',r:5,me:0,c:3,a:1,b:1});var V=W.again(s);eq(V.L.film.map(function(o){return o.t}).sort(),['Made-up film B','Made-up film C'],'films');V.tick(3000);
-  eq(V.again(s).L.film.length,2,'added twice')}],
- ['saved things that cannot be opened: nothing is ever written over them',function(){
+ ['a removed sample never returns, and an update never adds samples to what is his',function(){
+  var W=later();W.L.film.splice(0,1);W.settle();var s=samples();s.film.push({t:'Made-up film C',r:5,me:0,c:3,a:1,b:1});s.song=[{t:'Another made-up song',m:'Nobody',a:1,b:1,on:false}];var V=W.again(s);eq(V.L.film.map(function(o){return o.t}),['Made-up film B'],'films');eq(V.L.song.map(function(o){return o.t}),['Made-up song'],'songs');V.tick(3000);eq(V.sent(),0,'sent')}],
+ ['a want whose photo came inside the app gets that photo as its own, and keeps it when a later version has no such photo',function(){
+  function P(){var s=samples();s.want=[{t:'Made-up photo want',s:'data:image/jpeg;base64,UEhPVE8',got:0}];return s}
+  var W=world().boot(P());W.tick(3000);eq(W.rows('want')[0].seed,'want:Made-up photo want','by name at first');W=W.again(P());W.tick(12000);var r=W.rows('want')[0];eq([r.seed,W.ph.pics.get(r.pic)],[undefined,'UEhPVE8'],'its own picture');
+  var V=W.again(samples());eq(V.L.want.length,1,'wants');eq(V.L.want[0].s,'/pic/'+r.pic,'after the update');V.tick(12000);eq(V.sent(),0,'sent')}],
+ ['a want whose photo is not in this version keeps the name of it, so the photo comes back with a version that has it. a photo that cannot be saved is tried again, quietly',function(){
+  function P(){var s=samples();s.want=[{t:'Made-up photo want',s:'data:image/jpeg;base64,UEhPVE8',got:0}];return s}
+  var W=world().boot(P());W.tick(3000);var V=W.again(samples());V.tick(12000);V.L.want[0].got=5;V.settle();eq([V.rows('want')[0].seed,V.rows('want')[0].got],['want:Made-up photo want',5],'the name was lost');
+  var X=world(V.ph);X.picFail=true;X.boot(P());X.tick(12000);eq([X.L.want[0].s,X.rows('want')[0].seed,X.said.length],['data:image/jpeg;base64,UEhPVE8','want:Made-up photo want',0],'a failed save');var Y=X.again(P());Y.tick(12000);yes(!!Y.rows('want')[0].pic,'not tried again')}],
+  ['saved things that cannot be opened: nothing is ever written over them',function(){
   var W=world(null,{broken:true}).boot(samples());W.tick(3000);W.L.need[0].t='x';W.settle();W.hide();eq(W.sent(),0,'sent');eq(W.heard(/could not be opened/),1,'told')}],
 
  /* ---------- MC-059: an error inside the saver ---------- */

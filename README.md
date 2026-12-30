@@ -4,6 +4,18 @@ A private, offline Android app that keeps one person's things in one calm place:
 
 No accounts, no tracking and no server. Everything a person saves stays on their own phone.
 
+## Get the app
+
+1. On an Android phone (Android 12 or newer), open the [newest version](https://github.com/prathmeshyogi/mancave-one/releases/latest) and download `MancaveOne.apk`.
+2. Open it and tap Install. Android may ask once whether your browser may install apps.
+
+After that the app finds new versions by itself: Settings, App. It never installs anything without a tap, and what you saved stays.
+
+## When it uses the internet
+
+- At most once a day it reads one small file here to see whether there is a newer version. Nothing about you is sent; GitHub sees an internet address, as any website does.
+- When you add or share a link, it asks that site for its title and picture. Spotify covers come from Spotify.
+
 **All content in this repository is made up.** It holds no personal data, no backups and no signing key.
 
 ## What is here
@@ -15,7 +27,7 @@ No accounts, no tracking and no server. Everything a person saves stays on their
 | `find.js` | The search |
 | `build.ps1`, `join-rooms.ps1` | Put the pages, fonts and libraries together |
 | `serve.ps1`, `screen.html` | Preview on a PC at real phone size |
-| `android-app` | The phone side: saving, vault, backup, reminders, sharing |
+| `android-app` | The phone side: saving, vault, backup, reminders, sharing, updates |
 | `tests`, `tools` | Automatic checks |
 
 ## See it on a PC (Windows)

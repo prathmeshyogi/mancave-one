@@ -9,6 +9,7 @@
     "takeout.google.com": "shown as text in the Keep import help; never contacted by the app",
     "www.w3.org": "a name inside drawings (SVG); never contacted",
     "schemas.android.com": "a name inside Android files; never contacted",
+    "github.com": "the app's own public releases: at most once a day it reads one small file with the newest version; the app file only when he taps Update. Nothing about him is sent (owner's yes, 2026-12-30)",
     "example.com": "made-up address inside the self test"
   },
   "permissions": {
@@ -16,7 +17,8 @@
     "android.permission.VIBRATE": "the few key moments",
     "android.permission.USE_BIOMETRIC": "the Vault and locked notes",
     "android.permission.POST_NOTIFICATIONS": "reminders he switched on",
-    "android.permission.RECEIVE_BOOT_COMPLETED": "putting his reminders back after the phone restarts"
+    "android.permission.RECEIVE_BOOT_COMPLETED": "putting his reminders back after the phone restarts",
+    "android.permission.REQUEST_INSTALL_PACKAGES": "handing a downloaded new version to Android's installer, which asks him (owner's yes, 2026-12-30)"
   },
   "javaLogLines": 3,
   "pageWarnLines": 4

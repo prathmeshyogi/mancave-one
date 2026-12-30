@@ -499,6 +499,13 @@ public class SelfTest extends Instrumentation {
       out.append("      save all ").append(w).append(" ms, open ").append(r).append(" ms, one change ").append(one).append(" ms\n"); yes(r < 1500 && one < 100, "slow");
     });
 
+    check("new versions: only a proper version file counts, and only the exact file is taken", () -> {
+      String h = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"; Update.Found f = Update.read("5000 1.2 " + h + " 3\r\nMade-up news");
+      yes(f != null && f.code == 5000 && f.name.equals("1.2") && f.what.equals("Made-up news"), "not read");
+      yes(Update.whole("abc".getBytes(), f) && !Update.whole("abd".getBytes(), f) && !Update.whole("ab".getBytes(), f), "fingerprint");
+      for (String s : new String[] {null, "", "<html>", "5000 1.2 " + h, "0 1.2 " + h + " 3", "5000 v1 " + h + " 3", "5000 1.2/3 " + h + " 3", "5000 1.2 " + h + " 999999999"}) yes(Update.read(s) == null, "took " + s);
+      long d = 86400000L; yes(Update.due(0, 0, 9 * d) && !Update.due(9 * d - 5000, 0, 9 * d) && !Update.due(0, 9 * d - 5000, 9 * d) && Update.due(20 * d, 20 * d, 9 * d), "when to look");
+    });
     check("reminders: only for dates where one is switched on", () -> {
       Store s = new Store(dir("r"), key);
       String p = "{\"t\":\"Asha\",\"b\":\"1995-03-04T18:30:00.000Z\",\"rb\":\"1\",\"d\":{\"up\":[[\"Call back\",\"p\"],[\"Anniversary\",\"2020-06-09T18:30:00.000Z\"],[\"Trip\",\"2027-01-19T18:30:00.000Z\",\"once\",\"7\"],[\"Name day\",\"2021-02-28T18:30:00.000Z\",\"\",\"0\"],[\"Odd\",\"2021-02-28T18:30:00.000Z\",\"\",\"3\"]],\"gifts\":[],\"notes\":[],\"more\":[]}}";

@@ -109,7 +109,10 @@ final class Fetch {
     return true;
   }
 
-  private static byte[] get(String link, int max, boolean picture, String[] end) throws IOException {
+  /** A file of the app's own releases, whole or not at all. */
+  static byte[] plainFile(String link, int max) throws IOException { return get(link, max, false, true, new String[1]); }
+  private static byte[] get(String link, int max, boolean picture, String[] end) throws IOException { return get(link, max, picture, picture, end); }
+  private static byte[] get(String link, int max, boolean picture, boolean whole, String[] end) throws IOException {
     URL u = new URL(link);
     for (int hop = 0; hop < 6; hop++) {
       if (!allowed(u)) throw new IOException("not allowed"); if (!picture) end[0] = u.toString(); // how far a short link led is worth knowing, even if the page itself says nothing
@@ -122,7 +125,7 @@ final class Fetch {
         if (code != 200) throw new IOException("status " + code);
         if (picture && !String.valueOf(c.getContentType()).toLowerCase(Locale.US).startsWith("image/")) throw new IOException("not a picture");
         if (!picture) end[0] = u.toString();
-        try (InputStream i = c.getInputStream()) { return read(i, max, picture); }
+        try (InputStream i = c.getInputStream()) { return read(i, max, whole); }
       } finally { c.disconnect(); }
     }
     throw new IOException("too many turns");

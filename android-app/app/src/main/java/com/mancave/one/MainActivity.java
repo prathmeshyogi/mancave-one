@@ -139,11 +139,28 @@ public class MainActivity extends Activity {
   private void side(Runnable r) { try { side.execute(r); } catch (java.util.concurrent.RejectedExecutionException e) { /* the app is closing */ } }
   private void tellDaily() { tell("dailyIs", Daily.of(this).state()); }
 
+  /* ---- new versions, see Update ---- */
+
+  private void tellUpdate() { tell("updIs", Update.state(this)); }
+  private void looking(boolean asked) {
+    if (net.isShutdown()) return;
+    net.execute(() -> { try { Update.ensure(this); Update.look(this, asked); } catch (RuntimeException e) { log("update", e); } tellUpdate(); });
+  }
+  /** Downloaded and checked, then Android's own installer takes over and asks him. */
+  private void install() {
+    if (net.isShutdown()) return;
+    net.execute(() -> {
+      File f = Update.fetch(this); tellUpdate(); if (f == null) return;
+      Uri u = new Uri.Builder().scheme("content").authority(getPackageName() + ".out").appendPath(f.getName()).build();
+      main.post(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (RuntimeException e) { log("install", e); say("This phone could not open the installer"); } });
+    });
+  }
+
   private static final long SENT = 30 * 60000L; // how long a sent copy may stay for the app that took it
   private static void wipe(File dir, long older) { File[] all = dir.listFiles(); long now = System.currentTimeMillis(); if (all != null) for (File f : all) if (Math.abs(now - f.lastModified()) >= older) f.delete(); }
   private final Runnable wipeSent = () -> work(() -> wipe(Out.dir(this), SENT));
   /** Once a day, also for an app that is never closed. It waits until the app is up and quiet, and Store ignores calls less than a day apart. */
-  private final Runnable daily = () -> work(() -> { try { Store s = opening.get(); boolean mended = s.daily(); String n = s.notice; s.notice = ""; if (mended) { remind(); again(n); } else if (!n.isEmpty()) say(n); } catch (Exception e) { log("daily", e); } side(this::mend); side(() -> { if (!Daily.of(this).on()) return; Daily.ensure(this); tellDaily(); }); });
+  private final Runnable daily = () -> work(() -> { try { Store s = opening.get(); boolean mended = s.daily(); String n = s.notice; s.notice = ""; if (mended) { remind(); again(n); } else if (!n.isEmpty()) say(n); } catch (Exception e) { log("daily", e); } side(this::mend); side(() -> { if (!Daily.of(this).on()) return; Daily.ensure(this); tellDaily(); }); looking(false); });
 
   /**
    * The table was damaged and an older copy took its place while the page was up. What the page knows is newer: it is saved again first, then the page
@@ -252,6 +269,7 @@ public class MainActivity extends Activity {
       if (who != null && who.matches("[A-Za-z0-9-]{1,64}")) { shared = "{\"person\":\"" + who + "\"}"; js("window.mancaveShare&&mancaveShare()"); }
       return;
     }
+    if (i != null && Update.OPEN.equals(i.getAction()) && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) { i.setAction(Intent.ACTION_MAIN); shared = "{\"update\":true}"; js("window.mancaveShare&&mancaveShare()"); return; }
     if (i != null && NEW_NOTE.equals(i.getAction()) && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) { i.setAction(Intent.ACTION_MAIN); shared = "{\"fresh\":true}"; js("window.mancaveShare&&mancaveShare()"); return; }
     if (i != null && Intent.ACTION_SEND_MULTIPLE.equals(i.getAction()) && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) { takeMany(i); return; }
     if (i == null || !Intent.ACTION_SEND.equals(i.getAction()) || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
@@ -961,6 +979,11 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void dailyUnpick() { side(() -> { Daily.of(MainActivity.this).place(null); tellDaily(); }); }
     @JavascriptInterface public void dailyNow(boolean anyway) { side(() -> { if (Daily.of(MainActivity.this).on()) Daily.soon(MainActivity.this, anyway); else tellDaily(); }); }
     @JavascriptInterface public void dailyOff() { side(() -> { Daily.cancel(MainActivity.this); Daily.of(MainActivity.this).turnOff(); tellDaily(); }); }
+    /** New versions: how it stands, look now, download and install, tell with a notification or not. updIs(state) answers. */
+    @JavascriptInterface public String updState() { return Update.state(MainActivity.this); }
+    @JavascriptInterface public void updLook() { looking(true); }
+    @JavascriptInterface public void updGet() { install(); }
+    @JavascriptInterface public void updTell(boolean on) { net.execute(() -> { Update.wish(MainActivity.this, on); tellUpdate(); }); }
     @JavascriptInterface public void pickBackup() { main.post(() -> start(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), OPEN)); }
     @JavascriptInterface public void restore(String password) { main.post(() -> { Uri u = from; from = null; if (u != null) MainActivity.this.restore(u, password.toCharArray()); }); }
     @JavascriptInterface public void restoreCopy(String name) {

@@ -1,7 +1,8 @@
 # Builds MancaveOne.apk from draft.html and this folder.
 # -Test makes a second app, "Mancave test", with its own data. It can be inspected over USB and carries the self tests.
 # -Test -Trio puts Wear, People and Notes (trio.html) in that second app instead of the whole app.
-param([switch]$Test, [switch]$Trio)
+# -Name is the version people see. The number Android compares is made from the time of the build.
+param([switch]$Test, [switch]$Trio, [string]$Name = '1.0', [string]$Keys = '')
 if ($Trio -and -not $Test) { throw '-Trio only goes with -Test: it must never replace the real app' }
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path; $app = Split-Path -Parent $here; $m = "$here\app\src\main"; $o = "$here\build"; $t = "$(Split-Path -Parent $app)\android-tools"
@@ -34,7 +35,7 @@ if ($Test) {
 }
 & "$bt\aapt2.exe" compile --dir "$m\res" -o "$o\res.zip"; Test-Step 'resources'
 $code = [int]((Get-Date) - [datetime]'2026-01-01').TotalMinutes
-$link = @('link', '-o', "$o\base.apk", '-I', $jar, '--manifest', $manifest, '--java', "$o\gen", '-A', "$o\assets", '--min-sdk-version', '31', '--target-sdk-version', '36', '--version-code', $code, '--version-name', '1.0') + $extra
+$link = @('link', '-o', "$o\base.apk", '-I', $jar, '--manifest', $manifest, '--java', "$o\gen", '-A', "$o\assets", '--min-sdk-version', '31', '--target-sdk-version', '36', '--version-code', $code, '--version-name', $Name) + $extra
 & "$bt\aapt2.exe" @link "$o\res.zip"; Test-Step 'link'
 $src = Get-ChildItem $from -Recurse -Filter *.java | ForEach-Object { $_.FullName }
 & "$jdk\bin\javac.exe" -encoding UTF-8 -source 17 -target 17 -nowarn -Xlint:-options -classpath $jar -d "$o\classes" @src; Test-Step 'java'
@@ -46,7 +47,7 @@ Copy-Item "$o\base.apk" "$o\full.apk"; Add-Type -AssemblyName System.IO.Compress
 $z = [IO.Compression.ZipFile]::Open("$o\full.apk", 'Update'); [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, "$o\dex\classes.dex", 'classes.dex'); $z.Dispose()
 & "$bt\zipalign.exe" -f 4 "$o\full.apk" "$o\aligned.apk"; Test-Step 'align'
 # This key is what lets a newer build replace the older one without wiping it. Keep the signing folder.
-$ks = "$here\signing\mancave.jks"; $pw = "$here\signing\key.txt"
+if (-not $Keys) { $Keys = "$here\signing" }; $ks = "$Keys\mancave.jks"; $pw = "$Keys\key.txt"
 if (-not (Test-Path $ks)) { throw 'signing key is missing: a build with a new key could not update the app on the phone' }
 $apk = if ($Test) { "$here\MancaveOne-test.apk" } else { "$here\MancaveOne.apk" }
 & "$jdk\bin\java.exe" -jar "$bt\lib\apksigner.jar" sign --ks $ks --ks-pass "file:$pw" --out $apk "$o\aligned.apk"; Test-Step 'sign'

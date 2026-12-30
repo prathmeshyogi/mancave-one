@@ -8,7 +8,7 @@ window.MCS=(function(){
  function pick(o,ks){var r={};ks.forEach(function(k){if(o[k]!==undefined&&o[k]!==null)r[k]=o[k]});return r}
  function plain(ks,fix){return{out:function(o){return pick(o,ks)},back:function(d){var o=pick(d,ks);if(fix)fix(o);return o}}}
  var music=plain(['t','m','sp','cv','a','b'],function(o){o.m=o.m||'';o.on=false});
- /* how each kind of thing is written down. lists of samples come in under a name, so a removed one never returns and a new one is added once */
+ /* how each kind of thing is written down. lists of samples come in under a name, at the first start only */
  var DAYS=/^\d{4}-\d\d-\d\dT[\d:.]+Z$/,shown=new WeakMap(),sent=new WeakMap();
  /* The page gets its own copy of a saved thing. Text stays text, whatever it looks like (MC-062): only the few fields that
     really are dates are turned back into dates. They are: a person's birthday, the dates among "coming up" (a promise has 'p' there),
@@ -33,18 +33,18 @@ window.MCS=(function(){
    place:{out:function(o){var r=pick(o,PLACE),n=function(u){var m=/^\/pic\/([\w-]+)$/.exec(String(u||''));return m?m[1]:''},P;if(picOf.has(o)){r.pic=picOf.get(o);if(n(o.q))r.q=n(o.q)}P=(o.ph||[]).map(n).filter(Boolean);if(P.length)r.ph=P;return r},back:function(d){var o=pick(d,PLACE);o.sec=o.sec||'visit';if(d.pic){picOf.set(o,d.pic);o.s='/pic/'+d.pic;if(d.q)o.q='/pic/'+d.q}if(d.ph&&d.ph.length)o.ph=d.ph.map(function(i){return'/pic/'+i});return o}},
    collect:{out:function(o){var r=pick(o,['t','at','n','gr']);if(picOf.has(o))r.pic=picOf.get(o);return r},back:function(d){var o=pick(d,['t','at','n','gr']);o.t=o.t||'Untitled';if(d.pic){picOf.set(o,d.pic);o.s='/pic/'+d.pic}else o.s='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22300%22/%3E';return o}},
   want:{out:function(o){var r=pick(o,['t','got','wide','at','u']);if(picOf.has(o))r.pic=picOf.get(o);else if(seedOf.has(o))r.seed=seedOf.get(o);return r},
-   back:function(d,by){var o=pick(d,['t','got','wide','at','u']),s=d.seed&&by[d.seed];o.got=o.got||0;if(d.pic){picOf.set(o,d.pic);o.s='/pic/'+d.pic}else if(s){seedOf.set(o,d.seed);seedWas.set(o,[d.seed,s.s]);o.s=s.s;o.cut=s.cut}else o.s='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22400%22/%3E';return o}}};
+   back:function(d,by){var o=pick(d,['t','got','wide','at','u']),s=d.seed&&by[d.seed];o.got=o.got||0;if(d.pic){picOf.set(o,d.pic);o.s='/pic/'+d.pic}else{if(d.seed)seedOf.set(o,d.seed);/* the name stays even when this version has no such picture, so nothing is lost for good */if(s){seedWas.set(o,[d.seed,s.s]);o.s=s.s;o.cut=s.cut}else o.s='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22400%22/%3E'}return o}}};
  function name(kind,o){return kind+':'+(o.t||o.n||o.name||o[0]||'')}
  function back(kind,r,by){var o=KIND[kind].back(r.d,by);ids.set(o,r.i);if(kind==='note'&&r.c&&!o.at)o.at=r.c;/* notes from before dates were kept: the day the phone last wrote them */return o}
  /* how a note was before. these never come with the page, only when asked for */
  var oldN=0,oldWait={},old={keep:function(o,s){if(broken)return;var d={t:s.t,l:s.l};if(s.pic)d.pic=s.pic;app.keepOld(idOf(o),JSON.stringify(d))},list:function(o,cb){oldWait[++oldN]=cb;app.olds(oldN,idOf(o))}};
  /* what the page starts with */
- function load(kind,list,grows){
-  var by={},fresh;list.forEach(function(o){var k=name(kind,o);by[k]=o;if(kind==='want'){seedOf.set(o,k);seedWas.set(o,[k,o.s])}});
+ function load(kind,list){
+  var by={};list.forEach(function(o){var k=name(kind,o);by[k]=o;if(kind==='want'){seedOf.set(o,k);seedWas.set(o,[k,o.s])}});
   if(broken)return list;
   if(S.first){list.forEach(function(o){seeds.add(name(kind,o))});return list}
-  fresh=grows?list.filter(function(o){return!seeds.has(name(kind,o))}):[];fresh.forEach(function(o){seeds.add(name(kind,o))});
-  return fresh.concat((rows[kind]||[]).map(function(r){return back(kind,r,by)}))}
+  /* samples come in at the very first start only: an update must never put made-up things among someone's own */
+  return(rows[kind]||[]).map(function(r){return back(kind,r,by)})}
  function one(kind,o){/* it is on the phone but could not be read: then it starts empty, never with the sample's numbers */if(!broken&&!S.first&&!(rows[kind]&&rows[kind][0])&&S.hurt&&S.hurt.indexOf(kind)>=0)Object.keys(o).forEach(function(k){if(typeof o[k]==='number')o[k]=0});if(!broken&&!S.first&&rows[kind]&&rows[kind][0]){Object.assign(o,KIND[kind].back(rows[kind][0].d));ids.set(o,rows[kind][0].i)}return o}
 
  /* what is different from what is known to be on the phone */
@@ -96,7 +96,7 @@ window.MCS=(function(){
   /* positions were stored in this order */
   var seen={};last.forEach(function(v){v.p=seen[v.k]=(seen[v.k]===undefined?-1:seen[v.k])+1});
   vaultSeeds=g.vault().slice();g.vault().length=0;ready=true;rows=S.rows=null;
-  if(broken)h.say('Your saved things could not be opened. Close the app and open it again'+(S.copies&&S.copies.length?'. If that does not help: Settings, Restore':''));else setTimeout(sync,1500);
+  if(broken)h.say('Your saved things could not be opened. Close the app and open it again'+(S.copies&&S.copies.length?'. If that does not help: Settings, Restore':''));else{setTimeout(sync,1500);if(!S.first)setTimeout(keepOwn,8000)}
   if(!broken&&S.unread)h.say((S.unread===1?'1 thing':S.unread+' things')+' could not be read. Nothing was removed from the phone')}
  /* the phone had to put an older table in place of a damaged one while this page was up. what the page holds is newer: all of it is saved again.
     'go': it is, and the page may load anew. 'stay': something is still being written or typed, so the page stays */
@@ -105,12 +105,14 @@ window.MCS=(function(){
  /* a new photo: the picture is on the phone before the want points at it */
  var told=new Map();function picture(o,url,cb){if(broken)return;var k0=/^\/pic\/([\w-]+)$/.exec(String(url));if(k0){picBusy.delete(o);seedOf.delete(o);picOf.set(o,k0[1]);if(cb)cb(true);return soon(10)}var sw=seedWas.get(o);if(sw&&sw[1]===url){picBusy.delete(o);picOf.delete(o);seedOf.set(o,sw[0]);return soon(10)}var id=uid();if(cb)told.set(id,cb);picBusy.set(o,id);seedOf.delete(o);
   fetch(url).then(function(r){return r.blob()}).then(function(b){return new Promise(function(y,x){var f=new FileReader();f.onload=function(){y(f.result)};f.onerror=x;f.readAsDataURL(b)})}).then(function(u){app.savePic(id,u.slice(u.indexOf(',')+1))}).catch(function(){picDone(id,false)})}
+ /* a photo that came inside the app is saved as his own, so the thing keeps it whatever a later version brings. quiet: he did nothing */
+ var own=new Set();function keepOwn(){if(broken||!ready||!get.want)return;get.want().forEach(function(o){var w=seedWas.get(o);if(!seedOf.has(o)||picOf.has(o)||picBusy.has(o)||o.cut||!w||w[1]!==o.s||!/^data:image\/(jpeg|png|webp);base64,/.test(o.s))return;var id=uid();own.add(id);picBusy.set(o,id);app.savePic(id,o.s.slice(o.s.indexOf(',')+1))})}
  /* a picture that belongs to a line of a note. the phone does one thing after another, so it is there before the note that names it */
  var doors={},doorN=0,lone=new Map();function addPic(id,u,cb){if(broken)return;var k=u.indexOf(';base64,');if(k<0)return cb(false);lone.set(id,cb);app.savePic(id,u.slice(k+8))}
  /* the original file of a paper, byte for byte: a File he picked, or the place of something another app shared. cb(id), or cb('') when it could not be kept */
  function file(x,cb){if(broken)return cb('');var id=uid();lone.set(id,function(ok){cb(ok?id:'')});if(typeof x==='string'){try{app.keepFile(id,x)}catch(e){picDone(id,false)}return}
   var f=new FileReader();f.onerror=function(){picDone(id,false)};f.onload=function(){var u=String(f.result),k=u.indexOf(';base64,');if(k<0)return picDone(id,false);try{app.savePic(id,u.slice(k+8))}catch(e){picDone(id,false)}};f.readAsDataURL(x)}
- function picDone(id,ok){var c=told.get(id);if(c){told.delete(id);setTimeout(function(){c(!!ok,ok?id:'')},0)}var g=lone.get(id);if(g){lone.delete(id);g(ok);return soon(10)}picBusy.forEach(function(v,o){if(v!==id)return;picBusy.delete(o);if(ok){picOf.set(o,id);if(sent.has(o))shown.set(o,sent.get(o));return soon(10)}
+ function picDone(id,ok){if(own.delete(id)&&!ok){picBusy.forEach(function(v,o){if(v===id)picBusy.delete(o)});return}var c=told.get(id);if(c){told.delete(id);setTimeout(function(){c(!!ok,ok?id:'')},0)}var g=lone.get(id);if(g){lone.delete(id);g(ok);return soon(10)}picBusy.forEach(function(v,o){if(v!==id)return;picBusy.delete(o);if(ok){picOf.set(o,id);if(sent.has(o))shown.set(o,sent.get(o));return soon(10)}
    /* the picture is not on the phone. a thing that was never saved and is nothing without its picture (a paper's page, a piece) is taken
       back by the page, so no blank one is written (MC-069). a thing that is already saved stays, with the picture it had */
    var i=ids.get(o),old=picOf.has(o)||seedOf.has(o)||!!i&&Object.keys(get).some(function(k){return last.has(k+'|'+i)}),out=false;
@@ -150,4 +152,6 @@ window.MCS=(function(){
   closeVault:function(){if(!vaultOpen)return;if(!flush())hooks.say('The last Vault change could not be saved');vaultOpen=false;get.vault().length=0;last.forEach(function(v){if(v.k==='vault')v.d=''});app.closeVault()},
   /* the daily copy. the phone does it by itself; the page only switches it and tells how it went */
   daily:function(){try{return JSON.parse(app.dailyState()||'null')}catch(e){return null}},dailyIs:function(s){if(hooks.daily)hooks.daily(s)},dailyOn:function(p){flush();app.dailyOn(p)},dailyPick:function(){app.dailyPick()},dailyUnpick:function(){app.dailyUnpick()},dailyNow:function(any){flush();app.dailyNow(!!any)},dailyOff:function(){app.dailyOff()},
+  /* new versions of the app. the phone looks and downloads; the page only tells and asks */
+  upd:function(){try{return app.updState?JSON.parse(app.updState()||'null'):null}catch(e){return null}},updIs:function(s){if(hooks.upd)hooks.upd(s)},updLook:function(){app.updLook()},updGet:function(){keepOwn();flush();app.updGet()},updTell:function(on){app.updTell(!!on)},
   backup:function(p){flush();app.backup(p)},pick:function(){app.pickBackup()},restore:function(p){flush();app.restore(p)},restoreCopy:function(f){flush();ready=false;app.restoreCopy(f)},goOn:function(){ready=true;soon(10)}}})();
